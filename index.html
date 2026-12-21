@@ -90,6 +90,8 @@
   .items .eq { font: 12px ui-monospace, Menlo, monospace; }
   .items .vals { color: var(--muted); font-size: 12px; }
   .items input.line-eq { flex: 1; min-width: 0; font: 12.5px ui-monospace, Menlo, monospace; padding: 2px 6px; border: 1px solid var(--border); border-radius: 4px; background: var(--field); color: var(--text); }
+  #plot.drag-v .nsewdrag { cursor: col-resize !important; }
+  #plot.drag-h .nsewdrag { cursor: row-resize !important; }
   .items input.line-eq.invalid { border-color: var(--error); }
   .items .swatch { width: 12px; height: 12px; border-radius: 50%; flex: none; }
   .items:empty { display: none; }
@@ -99,6 +101,12 @@
   .sampling input[type=number] { width: 90px; }
   .plot-hint { padding: 4px 8px 0; }
   header { flex-wrap: wrap; gap: 10px; }
+  .var-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .var-row label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .var-row input { width: 7em; font: 14px ui-monospace, Menlo, monospace; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--field); color: var(--text); }
+  .var-row input.invalid { border-color: var(--error); }
+  #var-error { color: var(--error); font-size: 12.5px; min-height: 0; }
+  #var-error:empty { display: none; }
   .tabs { display: flex; gap: 3px; padding: 3px; background: var(--field); border: 1px solid var(--border); border-radius: 10px; }
   .tab { border: 0; background: none; padding: 6px 14px; border-radius: 7px; color: var(--muted); cursor: pointer; font: 600 13px system-ui, sans-serif; }
   .tab:hover { color: var(--text); }
@@ -236,23 +244,38 @@
     <div><h1>Plot Twist<span class="caret" aria-hidden="true">▍</span></h1><div class="tagline" lang="la" title="Fais varier · compare · comprends">Varia · Compara · Intellege</div></div>
   </div>
   <nav class="tabs" role="tablist" aria-label="Mode de visualisation">
-    <button class="tab" role="tab" id="tab-cart" data-mode="cart" type="button">Cartésien<span class="sym">y(x)</span></button>
-    <button class="tab" role="tab" id="tab-polar" data-mode="polar" type="button">Polaire<span class="sym">r(θ)</span></button>
-    <button class="tab" role="tab" id="tab-surf" data-mode="surf" type="button">3D<span class="sym">z(x, y)</span></button>
+    <button class="tab" role="tab" id="tab-cart" data-mode="cart" type="button">Cartésien<span class="sym" id="sym-cart">y(x)</span></button>
+    <button class="tab" role="tab" id="tab-polar" data-mode="polar" type="button">Polaire<span class="sym" id="sym-polar">r(θ)</span></button>
+    <button class="tab" role="tab" id="tab-surf" data-mode="surf" type="button">3D<span class="sym" id="sym-surf">z(x, y)</span></button>
   </nav>
   <div class="actions">
     <button class="btn icon" id="fs-toggle" type="button" aria-label="Plein écran" title="Plein écran (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button class="btn icon" id="session-toggle" type="button" popovertarget="session-menu" aria-label="Session" title="Session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
     <button class="btn icon" id="export-toggle" type="button" popovertarget="export-menu" aria-label="Exporter" title="Exporter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
     <button class="btn icon" id="help-open" type="button" aria-haspopup="dialog" aria-label="Aide-mémoire" title="Aide-mémoire">?</button>
     <button class="btn icon" id="theme-toggle" type="button"></button>
   </div>
 </header>
+<div id="session-menu" class="menu" popover role="menu" aria-label="Session">
+  <button class="menu-item" id="session-save" type="button" role="menuitem">Enregistrer la session</button>
+  <button class="menu-item" id="session-open" type="button" role="menuitem">Ouvrir une session…</button>
+</div>
+<input type="file" id="session-file" accept=".json,application/json" hidden>
 <div id="export-menu" class="menu" popover role="menu" aria-label="Exporter">
   <button class="menu-item" id="export-png" type="button" role="menuitem">Image PNG</button>
   <button class="menu-item" id="export-csv" type="button" role="menuitem" data-modes="cart polar">Données CSV</button>
 </div>
 <main>
   <div class="controls">
+    <section class="panel">
+      <h2>Variable</h2>
+      <div class="var-row">
+        <label><span id="var-0-label">Variable</span><input id="var-0" type="text" spellcheck="false" autocomplete="off"></label>
+        <label data-modes="surf">2<sup>e</sup> variable<input id="var-1" type="text" spellcheck="false" autocomplete="off"></label>
+      </div>
+      <div id="var-error" role="alert"></div>
+    </section>
+
     <section class="panel">
       <h2>Équation</h2>
       <div class="expr-row"><span><span id="eq-lhs">y</span> =</span><input id="expr" type="text" spellcheck="false" autocomplete="off" aria-label="Expression de l'équation"></div>
@@ -284,8 +307,8 @@
         <label>y max<input type="number" id="ymax" step="any"></label>
       </div>
       <div class="grid2" data-modes="polar">
-        <label>θ min<input type="text" id="tmin" spellcheck="false"></label>
-        <label>θ max<input type="text" id="tmax" spellcheck="false"></label>
+        <label><span class="vname-polar">θ</span> min<input type="text" id="tmin" spellcheck="false"></label>
+        <label><span class="vname-polar">θ</span> max<input type="text" id="tmax" spellcheck="false"></label>
       </div>
       <div class="hint" data-modes="polar">En radians ; une expression est acceptée (ex. <code>2*pi</code>). r &lt; 0 est tracé à l'opposé (θ + π).</div>
       <div class="grid4" data-modes="surf">
@@ -339,7 +362,7 @@
       <span id="fs-value"></span>
       <button class="btn" id="fs-freeze" type="button">Figer</button>
     </div>
-    <div class="hint plot-hint" data-modes="cart">Clic : droite verticale → horizontale · double-clic : figer la droite · clic sur une courbe : épingler le point · Échap : annuler la droite</div>
+    <div class="hint plot-hint" data-modes="cart">Clic : droite verticale → horizontale · double-clic : figer la droite · clic sur une courbe : épingler le point · glisser une droite figée : la déplacer · CTRL/⌘ + clic sur deux courbes : intersections · Échap : annuler</div>
   </div>
 </main>
 
@@ -361,9 +384,9 @@
       <tr><td><code>pi</code>, <code>e</code></td><td>constantes (<code>e</code> ne peut pas être un paramètre)</td></tr>
       <tr><td><code>np.exp</code>, <code>math.pi</code></td><td>préfixes acceptés et ignorés</td></tr>
       <tr><td>a, b, k1, omega…</td><td>tout autre nom est un paramètre, partagé entre les onglets</td></tr>
-      <tr><td>variables</td><td>cartésien : <code>x</code> ; polaire : <code>theta</code> ou <code>θ</code> ; 3D : <code>x</code> et <code>y</code></td></tr>
+      <tr><td>variables</td><td>par défaut, cartésien : <code>x</code> ; polaire : <code>theta</code> ou <code>θ</code> ; 3D : <code>x</code> et <code>y</code>. Modifiables dans le panneau « Variable » de chaque onglet.</td></tr>
     </table>
-    <div class="hint">Les points remarquables sont calculés numériquement : une racine double (ex. <code>x**2</code>, qui touche 0 sans changer de signe) n'est pas détectée.</div>
+    <div class="hint">Zéros et intersections sont calculés numériquement, racines doubles comprises (ex. <code>x**2</code>) : leurs coordonnées sont précédées de « ≈ ». CTRL/⌘ + clic sur deux courbes affiche leurs intersections ; près d'un zéro, le survol et l'épinglage s'y aimantent.</div>
     <div class="examples-title">Exemples cartésiens</div>
     <div>
       <button class="example" type="button" data-expr="a*exp(-b*x)">a*exp(-b*x)</button>
@@ -444,7 +467,7 @@
       const isOp = (v) => peek().t === 'op' && peek().v === v;
       const expect = (v, msg) => { if (!isOp(v)) throw new ParseError(msg, peek().pos); k++; };
 
-      if (peek().t === 'end') throw new ParseError('Saisissez une expression en x', 0);
+      if (peek().t === 'end') throw new ParseError(`Saisissez une expression en ${vars.length ? vars[0].split('|').pop() : 'x'}`, 0);
 
       function expr() {
         let n = term();
@@ -630,7 +653,20 @@
         out.push({ x: r, y: 0 });
       }
       // Fonction nulle sur un intervalle : pas de liste de « zéros » significative.
-      return out.length > n / 10 ? [] : out;
+      if (out.length > n / 10) return [];
+      // Racines doubles (contact sans changement de signe) : extrema où |f| est négligeable.
+      if (f) {
+        let maxAbs = 0;
+        for (const y of ys) if (y !== null && Math.abs(y) > maxAbs) maxAbs = Math.abs(y);
+        const tol = 1e-8 * maxAbs;
+        const step = n > 1 ? Math.abs(xs[1] - xs[0]) : 0;
+        for (const p of remarkablePoints(s, 'extrema', f)) {
+          if (Math.abs(p.y) > tol || out.some((q) => Math.abs(q.x - p.x) <= step)) continue;
+          out.push({ x: p.x, y: 0 });
+        }
+        out.sort((a, b) => a.x - b.x);
+      }
+      return out;
     }
     if (kind === 'extrema') {
       for (let i = 1; i < n - 1; i++) {
@@ -667,6 +703,31 @@
     return remarkablePoints(s, 'zeros', d).map((p) => ({ x: p.x, y: fA(p.x) }));
   }
 
+  /** Renomme la variable `from` (alias séparés par |) en `to`, identifiants entiers seulement. */
+  function renameVar(expr, from, to) {
+    const names = new Set(String(from).split('|'));
+    const src = String(expr);
+    let toks;
+    try { toks = tokenize(src); } catch {
+      const re = /[A-Za-z_θ][A-Za-z0-9_]*/g;
+      return src.replace(re, (m, i) => (names.has(m) && src[i - 1] !== '.' ? to : m));
+    }
+    let out = src;
+    for (let k = toks.length - 1; k >= 0; k--) {
+      const t = toks[k];
+      if (t.t !== 'id' || !names.has(t.v)) continue;
+      const prev = toks[k - 1];
+      if (prev && prev.t === 'op' && prev.v === '.') continue; // np.x : pas une variable
+      out = out.slice(0, t.pos) + to + out.slice(t.pos + t.v.length);
+    }
+    return out;
+  }
+
+  /** Nom de variable valide : identifiant, ni fonction, ni constante, ni module. */
+  function isValidVarName(name) {
+    return /^[A-Za-z_θ][A-Za-z0-9_]*$/.test(name) && !(name in FUNCS) && !(name in CONSTS) && !MODULES.has(name);
+  }
+
   function csvNumber(v) {
     if (v === null || v === undefined || !Number.isFinite(v)) return '';
     return String(Number(v.toPrecision(12))).replace('.', ',');
@@ -696,7 +757,7 @@
 
   window.PlotTwist = {
     FUNCS: Object.keys(FUNCS), CONSTS: Object.keys(CONSTS),
-    parse, compile, sample, robustBounds, remarkablePoints, intersections, toCsv, encodeState, decodeState,
+    parse, compile, sample, robustBounds, remarkablePoints, intersections, toCsv, encodeState, decodeState, renameVar, isValidVarName,
     ready: false,
   };
 })();
@@ -715,9 +776,9 @@
   const DEFAULT_EXPR = 'a*sin(b*x + c)';
   // Trois modes de visualisation : chacun a son équation et ses courbes figées ; paramètres et styles sont partagés.
   const MODES = {
-    cart: { lhs: 'y', vars: ['x'], defaultExpr: DEFAULT_EXPR },
-    polar: { lhs: 'r', vars: ['theta|θ'], defaultExpr: 'a*cos(b*theta)' },
-    surf: { lhs: 'z', vars: ['x', 'y'], defaultExpr: 'a*sin(x)*cos(b*y)' },
+    cart: { lhs: 'y', defaultExpr: DEFAULT_EXPR },
+    polar: { lhs: 'r', defaultExpr: 'a*cos(b*theta)' },
+    surf: { lhs: 'z', defaultExpr: 'a*sin(x)*cos(b*y)' },
   };
   const GRID_DEFAULT = 60, GRID_MIN = 10, GRID_MAX = 200;
   const PARAM_DEFAULT = { value: 1, min: -10, max: 10, step: 0.1 };
@@ -743,6 +804,7 @@
     show: { zeros: false, extrema: false, inter: false },
     styles: JSON.parse(JSON.stringify(DEFAULT_STYLES)),
     n: N_DEFAULT,
+    vars: { cart: ['x'], polar: ['θ'], surf: ['x', 'y'] }, // noms affichés des variables, par onglet
     lines: [], // droites figées : { orient: 'v' | 'h', value, color, dash }
     pins: [],  // points épinglés : { x, y, text, color, ax, ay }
   };
@@ -751,6 +813,7 @@
     expr: { get: () => state.eq[state.mode].expr, set: (v) => { state.eq[state.mode].expr = v; } },
     snapshots: { get: () => state.eq[state.mode].snapshots, set: (v) => { state.eq[state.mode].snapshots = v; } },
   });
+  let ctrlSel = []; // courbes choisies au CTRL/⌘ + clic : 'live' ou 'snap:<index>' (pas sérialisé)
   let guide = null; // droite qui suit la souris : { orient: 'v' | 'h', x, y }
   let parsed = null; // { ast, params, fn } de l'onglet actif
   const parsedBy = {}; // idem, par onglet
@@ -759,11 +822,16 @@
   function fnFor(expr, mode = state.mode) {
     const pm = parsedBy[mode];
     if (pm && expr.trim() === state.eq[mode].expr.trim()) return pm.fn;
-    const key = mode + '|' + expr;
-    if (!fnCache.has(key)) { const r = C.parse(expr, MODES[mode].vars); fnCache.set(key, r.ok ? C.compile(r.ast) : null); }
+    const key = mode + '|' + varsOf(mode).join(',') + '|' + expr;
+    if (!fnCache.has(key)) { const r = C.parse(expr, varsOf(mode)); fnCache.set(key, r.ok ? C.compile(r.ast) : null); }
     return fnCache.get(key);
   }
   const lhs = () => MODES[state.mode].lhs;
+  const DEFAULT_VARS = { cart: ['x'], polar: ['θ'], surf: ['x', 'y'] };
+  /** Noms de variable pour le parseur : θ et theta restent alias l'un de l'autre. */
+  const varSpec = (name) => (name === 'θ' || name === 'theta' ? 'theta|θ' : name);
+  const varsOf = (mode = state.mode) => state.vars[mode].map(varSpec);
+  const vname = (i = 0, mode = state.mode) => state.vars[mode][i];
   const snapLabel = (s) => (s.expr.trim() !== state.expr.trim() ? `${s.expr.trim()} : ` : '') + s.label;
   const isStyle = (s) => s && /^#[0-9a-fA-F]{6}$/.test(s.color) && s.dash in DASHES;
 
@@ -773,7 +841,7 @@
   // ---------- Équation ----------
 
   function applyExpr(text, { initial = false } = {}) {
-    const res = C.parse(text, MODES[state.mode].vars);
+    const res = C.parse(text, varsOf());
     const input = $('expr');
     if (!res.ok) {
       $('error').textContent = res.error + (res.position !== undefined ? ` (colonne ${res.position + 1})` : '');
@@ -1045,33 +1113,48 @@
     const out = [];
     if (!state.studied) {
       const s = mk(state.values);
-      out.push({ id: 'curve', name: 'y', label: 'courbe', style: state.styles.live, xs: s.xs, ys: s.ys, values: state.values });
+      out.push({ id: 'curve', key: 'live', name: 'y', label: 'courbe', style: state.styles.live, xs: s.xs, ys: s.ys, values: state.values });
     } else {
       const l = mk(state.values);
-      out.push({ id: 'live', name: 'vivante', label: liveLabel(), style: state.styles.live, xs: l.xs, ys: l.ys, values: { ...state.values } });
+      out.push({ id: 'live', key: 'live', name: 'vivante', label: liveLabel(), style: state.styles.live, xs: l.xs, ys: l.ys, values: { ...state.values } });
     }
-    for (const snap of state.snapshots) {
+    for (const [i, snap] of state.snapshots.entries()) {
       const f = fnFor(snap.expr);
       if (!f) continue;
       const s = mk(snap.values, f);
-      out.push({ id: 'snap', name: snapLabel(snap), label: snapLabel(snap), style: snap, xs: s.xs, ys: s.ys, values: snap.values });
+      out.push({ id: 'snap', key: 'snap:' + i, name: snapLabel(snap), label: snapLabel(snap), style: snap, xs: s.xs, ys: s.ys, values: snap.values });
     }
     return out;
+  }
+
+  const APPROX_NOTE = 'valeur approchée (calcul numérique)';
+  let ctrlEmpty = false;
+  /** Courbe x → y désignée par sa clé de sélection ('live' ou 'snap:<index>'). */
+  function curveFn(key) {
+    if (key === 'live') return (x) => parsed.fn(x, state.values);
+    const snap = state.snapshots[Number(key.slice(5))];
+    const f = snap && fnFor(snap.expr);
+    return f ? (x) => f(x, snap.values) : null;
+  }
+  function clearCtrlSel() {
+    if (!ctrlSel.length) return false;
+    ctrlSel = [];
+    return true;
   }
 
   function pointsTraces(series) {
     const traces = [];
     const main = series.find((s) => s.id === 'live' || s.id === 'curve');
     const f = (x) => parsed.fn(x, main.values);
-    const label = (pts) => pts.map((q) => `(${fmt(q.x)} ; ${fmt(q.y)})`);
-    const mk = (id, name, pts, symbol, color) => ({
+    const label = (pts, approx) => pts.map((q) => `${approx ? '≈ ' : ''}(${fmt(q.x)} ; ${fmt(q.y)})`);
+    const mk = (id, name, pts, symbol, color, approx = true) => ({
       meta: id, name, type: 'scatter', mode: 'markers+text', x: pts.map((q) => q.x), y: pts.map((q) => q.y),
-      text: label(pts), textposition: 'top center', textfont: { size: 11, color },
+      text: label(pts, approx), textposition: 'top center', textfont: { size: 11, color },
       marker: { symbol, size: 9, color, line: { color: themeColors().bg, width: 1 } },
-      hovertemplate: '%{text}<extra>' + name + '</extra>',
+      hovertemplate: '%{text}' + (approx ? '<br><i>' + APPROX_NOTE + '</i>' : '') + '<extra>' + name + '</extra>',
     });
     if (state.show.zeros) traces.push(mk('zeros', 'zéros', C.remarkablePoints(main, 'zeros', f), 'circle', themeColors().markZero));
-    if (state.show.extrema) traces.push(mk('extrema', 'extrema', C.remarkablePoints(main, 'extrema', f), 'diamond', themeColors().markExt));
+    if (state.show.extrema) traces.push(mk('extrema', 'extrema', C.remarkablePoints(main, 'extrema', f), 'diamond', themeColors().markExt, false));
     if (state.show.inter) {
       const pts = [];
       for (const snap of state.snapshots) {
@@ -1079,6 +1162,15 @@
         if (g) pts.push(...C.intersections(f, (x) => g(x, snap.values), state.view.xmin, state.view.xmax, state.n));
       }
       traces.push(mk('inter', 'intersections', pts, 'x', themeColors().markInter));
+    }
+    ctrlEmpty = false;
+    if (ctrlSel.length === 2) {
+      const [fa, fb] = ctrlSel.map(curveFn);
+      if (fa && fb) {
+        const pts = C.intersections(fa, fb, state.view.xmin, state.view.xmax, state.n);
+        ctrlEmpty = !pts.length;
+        traces.push(mk('ctrl-inter', 'intersections (sélection)', pts, 'x', themeColors().markInter));
+      }
     }
     return traces;
   }
@@ -1101,7 +1193,7 @@
   }
   // ---------- Sections repliables ----------
   // Sur mobile, seules les sections utiles au premier geste sont ouvertes ; rien n'est mémorisé.
-  const OPEN_ON_MOBILE = new Set(['Équation', 'Paramètres', 'Courbes']);
+  const OPEN_ON_MOBILE = new Set(['Variable', 'Équation', 'Paramètres', 'Courbes']);
   function setupSections() {
     const mobile = mobileQuery.matches;
     document.querySelectorAll('.controls > section.panel > h2').forEach((h2, i) => {
@@ -1145,11 +1237,14 @@
     const series = currentSeries(state.view.xmin, state.view.xmax);
     const traces = [];
     for (const s of series) {
-      const width = { snap: 1.8, live: 3, curve: 2.5 }[s.id];
+      const width = { snap: 1.8, live: 3, curve: 2.5 }[s.id] + (ctrlSel.includes(s.key) ? 2.5 : 0);
       const line = { color: s.style.color, dash: s.style.dash, width };
       traces.push({ meta: s.id, name: s.label || s.name, type: 'scatter', mode: 'lines', x: s.xs, y: s.ys, line, connectgaps: false, hoverinfo: 'skip' });
     }
     traces.push(...pointsTraces(series));
+    const ro = $('readout');
+    if (ctrlEmpty) { ro.textContent = 'Aucune intersection dans la fenêtre entre les deux courbes sélectionnées.'; ro.dataset.ctrl = '1'; }
+    else if (ro.dataset.ctrl) { ro.textContent = ''; ro.dataset.ctrl = ''; }
     const tc = themeColors();
     if (state.pins.length) {
       traces.push({ meta: 'pins', name: 'points épinglés', type: 'scatter', mode: 'markers', showlegend: false, hoverinfo: 'skip',
@@ -1229,7 +1324,7 @@
     const traces = polarSeries().map((s) => ({
       meta: s.id, name: s.label, type: 'scatterpolar', mode: 'lines', r: s.r, theta: s.theta, thetaunit: 'radians',
       line: { color: s.style.color, dash: s.style.dash, width: { snap: 1.8, live: 3, curve: 2.5 }[s.id] }, connectgaps: false,
-      customdata: s.custom, hovertemplate: 'θ = %{customdata[0]:.4g} rad<br>r = %{customdata[1]:.4g}<extra>%{fullData.name}</extra>',
+      customdata: s.custom, hovertemplate: esc(vname(0, 'polar')) + ' = %{customdata[0]:.4g} rad<br>r = %{customdata[1]:.4g}<extra>%{fullData.name}</extra>',
     }));
     const axis = { gridcolor: tc.grid, linecolor: tc.zero, tickfont: { color: tc.text } };
     react(traces, {
@@ -1260,7 +1355,8 @@
   function drawSurface() {
     const S = state.eq.surf;
     const tc = themeColors();
-    const hover = 'x = %{x:.4g}<br>y = %{y:.4g}<br>z = %{z:.4g}<extra>%{fullData.name}</extra>';
+    const [vx, vy] = state.vars.surf.map(esc);
+    const hover = `${vx} = %{x:.4g}<br>${vy} = %{y:.4g}<br>z = %{z:.4g}<extra>%{fullData.name}</extra>`;
     const live = surfaceGrid(parsed.fn, state.values);
     const c = state.styles.live.color;
     const traces = [{
@@ -1279,7 +1375,7 @@
     react(traces, {
       margin: { l: 0, r: 0, t: 0, b: 0 }, showlegend: true, legend: { orientation: 'h', x: 0, y: 0 },
       paper_bgcolor: tc.bg, font: { color: tc.text }, uirevision: 'surf',
-      scene: { xaxis: axis('x', [S.xmin, S.xmax]), yaxis: axis('y', [S.ymin, S.ymax]), zaxis: axis('z', [S.zmin, S.zmax]),
+      scene: { xaxis: axis(state.vars.surf[0], [S.xmin, S.xmax]), yaxis: axis(state.vars.surf[1], [S.ymin, S.ymax]), zaxis: axis('z', [S.zmin, S.zmax]),
         aspectmode: 'cube' },
     });
   }
@@ -1291,17 +1387,87 @@
     for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.mode === state.mode));
     for (const el of document.querySelectorAll('[data-modes]')) el.hidden = !el.dataset.modes.split(' ').includes(state.mode);
     $('eq-lhs').textContent = lhs();
+    renderVarNames();
+  }
+
+  // ---------- Variable ----------
+
+  function renderVarNames() {
+    const v = state.vars;
+    $('sym-cart').textContent = `y(${v.cart[0]})`;
+    $('sym-polar').textContent = `r(${v.polar[0]})`;
+    $('sym-surf').textContent = `z(${v.surf[0]}, ${v.surf[1]})`;
+    for (const el of document.querySelectorAll('.vname-polar')) el.textContent = v.polar[0];
+    $('var-0-label').textContent = state.mode === 'surf' ? '1re variable' : 'Variable';
+    for (const i of [0, 1]) {
+      const inp = $('var-' + i);
+      if (document.activeElement !== inp || !inp.classList.contains('invalid')) {
+        inp.value = v[state.mode][i] ?? '';
+        inp.classList.remove('invalid');
+      }
+    }
+  }
+
+  /** Paramètres de l'équation et des figées de l'onglet (variables courantes). */
+  function paramsOfMode(mode) {
+    const out = new Set();
+    for (const e of [state.eq[mode].expr, ...state.eq[mode].snapshots.map((s) => s.expr)]) {
+      const r = C.parse(e, varsOf(mode));
+      if (r.ok) r.params.forEach((p) => out.add(p));
+    }
+    return out;
+  }
+
+  /** Erreur de validation d'un nouveau nom de variable, ou '' si valide. */
+  function varNameError(mode, i, name) {
+    if (!C.isValidVarName(name)) return `« ${name} » n'est pas un nom de variable valide (lettres, chiffres, _ ; ni fonction, ni pi, ni e).`;
+    if (name === MODES[mode].lhs) return `« ${name} » est déjà le membre de gauche (${MODES[mode].lhs} = …).`;
+    const other = state.vars[mode][1 - i];
+    if (mode === 'surf' && (name === other || varSpec(name) === varSpec(other))) return `« ${name} » est déjà l'autre variable.`;
+    if (paramsOfMode(mode).has(name)) return `« ${name} » est déjà un paramètre de l'équation ou d'une courbe figée.`;
+    return '';
+  }
+
+  function setVarName(i, raw) {
+    const mode = state.mode;
+    const name = String(raw).trim();
+    const inp = $('var-' + i);
+    const old = state.vars[mode][i];
+    if (name === old || varSpec(name) === varSpec(old)) {
+      // theta ↔ θ : même variable, on garde le nom choisi pour l'affichage.
+      state.vars[mode][i] = name || old;
+      $('var-error').textContent = ''; inp.classList.remove('invalid');
+      renderVarNames(); redraw();
+      return true;
+    }
+    const err = varNameError(mode, i, name);
+    $('var-error').textContent = err;
+    inp.classList.toggle('invalid', !!err);
+    if (err) return false;
+    const from = varSpec(old);
+    state.eq[mode].expr = C.renameVar(state.eq[mode].expr, from, name);
+    for (const snap of state.eq[mode].snapshots) snap.expr = C.renameVar(snap.expr, from, name);
+    state.vars[mode][i] = name;
+    $('expr').value = state.expr;
+    renderVarNames();
+    renderLines();
+    renderCurves();
+    applyExpr(state.expr, { initial: true });
+    return true;
   }
 
   function switchMode(mode) {
     if (!(mode in MODES) || (mode === state.mode && parsed)) return;
     guide = null;
+    clearCtrlSel();
     state.mode = mode;
     parsed = parsedBy[mode];
     const input = $('expr');
     input.value = state.expr;
     $('error').textContent = '';
+    $('var-error').textContent = '';
     input.classList.remove('invalid');
+    for (const i of [0, 1]) $('var-' + i).classList.remove('invalid');
     applyModeUI();
     renderPreview();
     renderParams();
@@ -1328,13 +1494,13 @@
       ...(orient === 'v' ? { xanchor: 'left', yanchor: 'top' } : { xanchor: 'right', yanchor: 'bottom' }) };
     return sh;
   }
-  const lineText = (l) => `${l.orient === 'v' ? 'x' : 'y'} = ${fmt(l.value)}`;
+  const lineText = (l) => `${l.orient === 'v' ? vname(0, 'cart') : 'y'} = ${fmt(l.value)}`;
 
   function buildShapes() {
     const shapes = state.lines.map((l) => lineShape(l.orient, l.value, { color: l.color, dash: l.dash, width: 1.5 }, lineText(l)));
     if (guide) {
       const v = guide.orient === 'v' ? guide.x : guide.y;
-      shapes.push(lineShape(guide.orient, v, { color: themeColors().text, dash: 'dot', width: 1 }, `${guide.orient === 'v' ? 'x' : 'y'} = ${fmt(v)}`));
+      shapes.push(lineShape(guide.orient, v, { color: themeColors().text, dash: 'dot', width: 1 }, `${guide.orient === 'v' ? vname(0, 'cart') : 'y'} = ${fmt(v)}`));
     }
     return shapes;
   }
@@ -1343,7 +1509,7 @@
     const tc = themeColors();
     return state.pins.map((p) => ({
       x: p.x, y: p.y, xref: 'x', yref: 'y', text: p.text, align: 'left', showarrow: true, arrowhead: 0, arrowwidth: 1.2,
-      arrowcolor: p.color, ax: p.ax, ay: p.ay, bgcolor: tc.bg, bordercolor: p.color, borderwidth: 1, borderpad: 4,
+      arrowcolor: p.color, ax: p.ax, ay: p.ay, bgcolor: tc.bg, ...(p.approx ? { hovertext: APPROX_NOTE } : {}), bordercolor: p.color, borderwidth: 1, borderpad: 4,
       font: { color: tc.text, size: 11 },
     }));
   }
@@ -1371,10 +1537,10 @@
 
   /** « x = 3,2 » ou « y = -1.5 » → { orient, value } ; null si invalide. */
   function parseLineEq(text) {
-    const m = /^\s*([xy])\s*=\s*([+-]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][+-]?\d+)?)\s*$/.exec(text);
-    if (!m) return null;
+    const m = /^\s*([A-Za-z_θ][A-Za-z0-9_]*)\s*=\s*([+-]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][+-]?\d+)?)\s*$/.exec(text);
+    if (!m || (m[1] !== vname(0, 'cart') && m[1] !== 'y')) return null;
     const value = parseFloat(m[2].replace(',', '.'));
-    return Number.isFinite(value) ? { orient: m[1] === 'x' ? 'v' : 'h', value } : null;
+    return Number.isFinite(value) ? { orient: m[1] === 'y' ? 'h' : 'v', value } : null;
   }
 
   function freezeGuide() {
@@ -1392,6 +1558,7 @@
       const li = document.createElement('li');
       li.dataset.index = i;
       const [name, ...coords] = p.text.split('<br>');
+      if (p.approx) li.title = APPROX_NOTE;
       li.innerHTML = `<span class="swatch" style="background:${p.color}"></span>`
         + `<span class="label"><span>${name}</span><span class="vals">${coords.join(' ; ')}</span></span>`
         + '<button type="button" class="remove" aria-label="Supprimer">✕</button>';
@@ -1403,25 +1570,25 @@
   // ---------- Souris sur le graphe ----------
 
   /** Position de la souris en coordonnées du graphe ; null hors de la zone de tracé. */
-  function toData(e) {
+  function toData(e, { inside = true } = {}) {
     const gd = $('plot');
     const fl = gd._fullLayout;
     if (!fl || !fl._size || state.mode !== 'cart' || !fl.xaxis) return null;
     const sz = fl._size, rect = gd.getBoundingClientRect();
     const px = e.clientX - rect.left - sz.l, py = e.clientY - rect.top - sz.t;
-    if (px < 0 || px > sz.w || py < 0 || py > sz.h) return null;
+    if (inside && (px < 0 || px > sz.w || py < 0 || py > sz.h)) return null;
     const [x0, x1] = fl.xaxis.range, [y0, y1] = fl.yaxis.range;
     return { x: x0 + ((x1 - x0) * px) / sz.w, y: y1 - ((y1 - y0) * py) / sz.h, px, py, sz, x0, x1, y0, y1 };
   }
 
   /** Courbe la plus proche du clic (≤ 8 px) : { x, y, name, color } ou null. */
   function hitCurve(pt) {
-    const curves = [{ fn: parsed.fn, values: state.values, color: state.styles.live.color,
+    const curves = [{ key: 'live', fn: parsed.fn, values: state.values, color: state.styles.live.color,
       name: `y = ${state.expr.trim()}${state.studied ? ` (${state.studied} = ${fmt(state.values[state.studied])})` : ''}` }];
-    for (const s of state.snapshots) {
+    state.snapshots.forEach((s, i) => {
       const f = fnFor(s.expr);
-      if (f) curves.push({ fn: f, values: s.values, color: s.color, name: `y = ${s.expr.trim()} (${s.label})` });
-    }
+      if (f) curves.push({ key: 'snap:' + i, fn: f, values: s.values, color: s.color, name: `y = ${s.expr.trim()} (${s.label})` });
+    });
     const xPerPx = (pt.x1 - pt.x0) / pt.sz.w, pyOf = (y) => ((pt.y1 - y) / (pt.y1 - pt.y0)) * pt.sz.h;
     let best = null;
     for (const c of curves) {
@@ -1430,27 +1597,54 @@
         const y = c.fn(x, c.values);
         if (!Number.isFinite(y)) continue;
         const d = Math.hypot(dx, pyOf(y) - pt.py);
-        if (d <= 8 && (!best || d < best.d)) best = { d, x, y, name: c.name, color: c.color };
+        if (d <= 8 && (!best || d < best.d)) best = { d, x, y, name: c.name, color: c.color, key: c.key, fn: c.fn, values: c.values };
       }
+    }
+    return best;
+  }
+
+  /** Zéro de f à moins de 8 px de x (fenêtre de ±halfWidth), le plus proche ; null sinon. */
+  function nearZero(f, x, halfWidth) {
+    const s = C.sample(f, {}, x - halfWidth, x + halfWidth, 33);
+    let best = null;
+    for (const z of C.remarkablePoints(s, 'zeros', f)) {
+      if (Math.abs(z.x - x) <= halfWidth && (best === null || Math.abs(z.x - x) < Math.abs(best - x))) best = z.x;
     }
     return best;
   }
 
   function addPin(hit) {
     if (state.pins.length >= MAX_PINS) state.pins.shift();
-    state.pins.push({ x: hit.x, y: hit.y, text: `${esc(hit.name)}<br>x = ${fmt(hit.x)}<br>y = ${fmt(hit.y)}`, color: hit.color, ax: 40, ay: -40 });
+    const eq = hit.approx ? '≈' : '=';
+    state.pins.push({ x: hit.x, y: hit.y, approx: !!hit.approx, color: hit.color, ax: 40, ay: -40,
+      text: `${esc(hit.name)}<br>${esc(vname(0, 'cart'))} ${eq} ${fmt(hit.x)}<br>y ${eq} ${fmt(hit.y)}` });
     renderPins();
     redraw();
   }
 
+  function onCtrlClick(pt) {
+    const hit = hitCurve(pt);
+    if (!hit) return;
+    if (ctrlSel.includes(hit.key)) ctrlSel = ctrlSel.filter((k) => k !== hit.key);
+    else ctrlSel = ctrlSel.length >= 2 ? [hit.key] : [...ctrlSel, hit.key];
+    redraw();
+  }
+
   function onSingleClick(pt) {
+    if (clearCtrlSel()) redraw();
     if (guide) {
       guide = { orient: guide.orient === 'v' ? 'h' : 'v', x: pt.x, y: pt.y };
       refreshOverlays();
       return;
     }
     const hit = hitCurve(pt);
-    if (hit) { addPin(hit); return; }
+    if (hit) {
+      // Aimantation : un zéro de la courbe à moins de 8 px remplace le point cliqué.
+      const z = nearZero((x) => hit.fn(x, hit.values), pt.x, 8 * (pt.x1 - pt.x0) / pt.sz.w);
+      if (z !== null) Object.assign(hit, { x: z, y: 0, approx: true });
+      addPin(hit);
+      return;
+    }
     guide = { orient: 'v', x: pt.x, y: pt.y };
     refreshOverlays();
   }
@@ -1460,9 +1654,68 @@
     freezeGuide();
   }
 
+  /** Droite figée à moins de 6 px du point : index dans state.lines, ou -1. */
+  function hitLine(pt) {
+    let best = -1, bestD = 6;
+    state.lines.forEach((l, i) => {
+      const d = l.orient === 'v'
+        ? Math.abs(((l.value - pt.x0) / (pt.x1 - pt.x0)) * pt.sz.w - pt.px)
+        : Math.abs(((pt.y1 - l.value) / (pt.y1 - pt.y0)) * pt.sz.h - pt.py);
+      if (d <= bestD) { best = i; bestD = d; }
+    });
+    return best;
+  }
+
+  /** Glisser une droite figée (souris ou toucher) ; prioritaire sur le déplacement du graphe et les clics. */
+  function setupLineDrag(onStart) {
+    const gd = $('plot');
+    let drag = null;
+    const point = (e) => (e.touches ? e.touches[0] || e.changedTouches[0] : e);
+    const start = (e) => {
+      if ((e.button !== undefined && e.button !== 0) || e.ctrlKey || e.metaKey || !parsed || state.mode !== 'cart') return;
+      if (e.target.closest('.modebar, .legend, .annotation')) return;
+      const pt = toData(point(e));
+      if (!pt) return;
+      const i = hitLine(pt);
+      if (i < 0) return;
+      drag = { index: i };
+      onStart();
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    };
+    const move = (e) => {
+      if (!drag) {
+        if (e.touches) return;
+        const pt = toData(e);
+        const i = pt ? hitLine(pt) : -1;
+        gd.classList.toggle('drag-v', i >= 0 && state.lines[i].orient === 'v');
+        gd.classList.toggle('drag-h', i >= 0 && state.lines[i].orient === 'h');
+        return;
+      }
+      const pt = toData(point(e), { inside: false });
+      const l = state.lines[drag.index];
+      if (!pt || !l) return;
+      l.value = l.orient === 'v' ? pt.x : pt.y;
+      const field = document.querySelector(`#lines li[data-index="${drag.index}"] .line-eq`);
+      if (field) { field.value = lineText(l); field.classList.remove('invalid'); }
+      refreshOverlays();
+      e.preventDefault();
+    };
+    const end = () => { if (!drag) return; drag = null; scheduleUrl(); };
+    gd.addEventListener('mousedown', start, true);
+    gd.addEventListener('touchstart', start, { capture: true, passive: false });
+    document.addEventListener('mousemove', move);
+    document.addEventListener('touchmove', move, { passive: false });
+    document.addEventListener('mouseup', end);
+    document.addEventListener('touchend', end);
+  }
+
   function setupPointer() {
     const gd = $('plot');
     let down = null, clickTimer = null, raf = false, lastPt = null;
+    setupLineDrag(() => { down = null; });
+    // CTRL + clic vaut un clic droit sur Mac : pas de menu contextuel sur le graphe dans ce cas.
+    gd.addEventListener('contextmenu', (e) => { if (e.ctrlKey && state.mode === 'cart') e.preventDefault(); });
     gd.addEventListener('mousedown', (e) => {
       if (e.button !== 0 || e.target.closest('.modebar, .legend, .annotation')) { down = null; return; }
       down = { x: e.clientX, y: e.clientY };
@@ -1474,6 +1727,11 @@
       if (moved || !parsed || state.mode !== 'cart') return;
       const pt = toData(e);
       if (!pt) return;
+      if (e.ctrlKey || e.metaKey) {
+        if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
+        onCtrlClick(pt);
+        return;
+      }
       if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; onDoubleClick(pt); return; }
       clickTimer = setTimeout(() => { clickTimer = null; onSingleClick(pt); }, 250);
     }, true);
@@ -1490,7 +1748,8 @@
       });
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && guide) { guide = null; refreshOverlays(); }
+      if (e.key === 'Escape' && clearCtrlSel()) { guide = null; redraw(); }
+      else if (e.key === 'Escape' && guide) { guide = null; refreshOverlays(); }
       else if (e.key === 'Escape' && isFullscreen()) setFullscreen(false);
     });
   }
@@ -1597,18 +1856,30 @@
       const px = e.clientX - rect.left - sz.l, py = e.clientY - rect.top - sz.t;
       if (px < 0 || px > sz.w || py < 0 || py > sz.h) { box.textContent = ''; return; }
       const [a, b] = fl.xaxis.range;
-      const x = a + ((b - a) * px) / sz.w;
+      let x = a + ((b - a) * px) / sz.w;
+      // Aimantation : zéro d'une courbe tracée à moins de 8 px.
+      let snapped = null;
+      const half = (8 * (b - a)) / sz.w;
+      const fns = [(t) => parsed.fn(t, state.values)];
+      for (const s of state.snapshots) { const f = fnFor(s.expr); if (f) fns.push((t) => f(t, s.values)); }
+      for (const f of fns) {
+        const z = nearZero(f, x, half);
+        if (z !== null && (snapped === null || Math.abs(z - x) < Math.abs(snapped - x))) snapped = z;
+      }
+      if (snapped !== null) x = snapped;
       const val = (values) => { const y = parsed.fn(x, values); return Number.isFinite(y) ? y : null; };
-      const lines = [`x = ${fmt(x)}`];
+      const lines = [snapped !== null ? `${vname()} ≈ ${fmt(x)} (zéro, ${APPROX_NOTE})` : `${vname()} = ${fmt(x)}`];
       const l = val(state.values);
-      lines.push(`${state.studied ? 'vivante' : 'y'} : ${fmt(l)}`);
+      // Au zéro aimanté, un résidu numérique (1e-17…) s'affiche « ≈ 0 ».
+      const fy = (v) => (snapped !== null && v !== null && Math.abs(v) < 1e-9 ? '≈ 0' : fmt(v));
+      lines.push(`${state.studied ? 'vivante' : 'y'} : ${fy(l)}`);
       for (const s of state.snapshots) {
         const f = fnFor(s.expr);
         const y0 = f ? f(x, s.values) : NaN;
         const y = Number.isFinite(y0) ? y0 : null;
-        lines.push(`${snapLabel(s)} : ${fmt(y)}   (écart vivante − figée : ${l === null || y === null ? 'indéfini' : fmt(l - y)})`);
+        lines.push(`${snapLabel(s)} : ${fy(y)}   (écart vivante − figée : ${l === null || y === null ? 'indéfini' : fmt(l - y)})`);
       }
-      if (guide) lines.push(`droite : ${guide.orient === 'v' ? `x = ${fmt(guide.x)}` : `y = ${fmt(guide.y)}`}`);
+      if (guide) lines.push(`droite : ${guide.orient === 'v' ? `${vname()} = ${fmt(guide.x)}` : `y = ${fmt(guide.y)}`}`);
       box.textContent = lines.join('  ·  ');
     });
     gd.addEventListener('mouseleave', () => { box.textContent = ''; });
@@ -1616,12 +1887,42 @@
 
   // ---------- URL ----------
 
+  const SESSION_KEY = 'plot-twist-session';
   let urlTimer = null;
+
+  /** Session enregistrée dans le navigateur (reprise auto), ou null. */
+  function storedSession() {
+    try {
+      const o = JSON.parse(localStorage.getItem(SESSION_KEY));
+      return o && typeof o === 'object' && !Array.isArray(o) ? o : null;
+    } catch { return null; }
+  }
+
+  function saveSessionFile() {
+    const d = new Date();
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const body = JSON.stringify({ app: 'plot-twist', version: 1, state: serialize() }, null, 2);
+    download(`plot-twist-session-${day}.json`, new Blob([body], { type: 'application/json' }));
+  }
+
+  /** Ouvre un fichier de session : l'état est appliqué comme un lien partagé (rechargement avec le hash). */
+  async function openSessionFile(file) {
+    let o = null;
+    try { o = JSON.parse(await file.text()); } catch {}
+    const st = o && o.app === 'plot-twist' && o.state && typeof o.state === 'object' && !Array.isArray(o.state) ? o.state : null;
+    if (!st) { alert('Ce fichier n\'est pas une session Plot Twist valide.'); return; }
+    if (urlTimer) { clearTimeout(urlTimer); urlTimer = null; }
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(st)); } catch {}
+    history.replaceState(null, '', '#' + C.encodeState(st));
+    location.reload();
+  }
   function scheduleUrl() {
     if (urlTimer) return;
     urlTimer = setTimeout(() => {
       urlTimer = null;
-      history.replaceState(null, '', '#' + C.encodeState(serialize()));
+      const st = serialize();
+      history.replaceState(null, '', '#' + C.encodeState(st));
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(st)); } catch {}
     }, 200);
   }
   function serialize() {
@@ -1629,7 +1930,7 @@
       mode: state.mode, expr: state.eq.cart.expr, snapshots: state.eq.cart.snapshots,
       polar: state.eq.polar, surf: state.eq.surf,
       values: state.values, ranges: state.ranges, studied: state.studied, view: state.view, show: state.show, styles: state.styles,
-      n: state.n, lines: state.lines, pins: state.pins,
+      n: state.n, lines: state.lines, pins: state.pins, vars: state.vars,
     }));
   }
   function restore(st) {
@@ -1676,8 +1977,17 @@
     }
     if (Array.isArray(st.pins)) {
       state.pins = st.pins.filter((q) => q && Number.isFinite(q.x) && Number.isFinite(q.y) && typeof q.text === 'string')
-        .map((q) => ({ x: q.x, y: q.y, text: q.text, color: hex(q.color, '#1f77b4'),
+        .map((q) => ({ x: q.x, y: q.y, text: q.text, approx: q.approx === true, color: hex(q.color, '#1f77b4'),
           ax: Number.isFinite(q.ax) ? q.ax : 40, ay: Number.isFinite(q.ay) ? q.ay : -40 })).slice(0, MAX_PINS);
+    }
+    if (st.vars && typeof st.vars === 'object') {
+      for (const m of Object.keys(MODES)) {
+        const v = st.vars[m];
+        const n = DEFAULT_VARS[m].length;
+        if (!Array.isArray(v) || v.length !== n || !v.every((x) => typeof x === 'string' && C.isValidVarName(x) && x !== MODES[m].lhs)) continue;
+        if (n === 2 && varSpec(v[0]) === varSpec(v[1])) continue;
+        state.vars[m] = [...v];
+      }
     }
     if (st.show && typeof st.show === 'object') state.show = { zeros: !!st.show.zeros, extrema: !!st.show.extrema, inter: !!st.show.inter };
   }
@@ -1699,10 +2009,10 @@
     if (state.mode === 'polar') {
       const series = polarSeries();
       csv = C.toCsv({ xs: series[0].ts, series: series.map((s) => ({ name: s.id === 'snap' ? s.label : s.id === 'live' ? 'vivante' : 'r', ys: s.rs })) },
-        state.expr.trim(), { xName: 'θ', lhs: 'r' });
+        state.expr.trim(), { xName: vname(0, 'polar'), lhs: 'r' });
     } else {
       const series = currentSeries(state.view.xmin, state.view.xmax);
-      csv = C.toCsv({ xs: series[0].xs, series: series.map((s) => ({ name: s.name, ys: s.ys })) }, state.expr.trim());
+      csv = C.toCsv({ xs: series[0].xs, series: series.map((s) => ({ name: s.name, ys: s.ys })) }, state.expr.trim(), { xName: vname(0, 'cart') });
     }
     download('plot-twist.csv', new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
   }
@@ -1714,11 +2024,13 @@
   // ---------- Initialisation ----------
 
   function init() {
-    restore(C.decodeState(location.hash));
+    // Le lien (hash) est prioritaire ; sinon, reprise de la dernière session du navigateur.
+    const fromHash = C.decodeState(location.hash);
+    try { restore(fromHash || storedSession()); } catch { /* session illisible : état par défaut */ }
     // Analyse des équations des autres onglets (paramètres partagés), puis de l'onglet actif.
     for (const m of Object.keys(MODES)) {
-      let res = C.parse(state.eq[m].expr, MODES[m].vars);
-      if (!res.ok) { state.eq[m].expr = MODES[m].defaultExpr; state.eq[m].snapshots = []; res = C.parse(state.eq[m].expr, MODES[m].vars); }
+      let res = C.parse(state.eq[m].expr, varsOf(m));
+      if (!res.ok) { state.eq[m].expr = MODES[m].defaultExpr; state.eq[m].snapshots = []; state.vars[m] = [...DEFAULT_VARS[m]]; res = C.parse(state.eq[m].expr, varsOf(m)); }
       parsedBy[m] = { ast: res.ast, params: res.params, fn: C.compile(res.ast) };
     }
     applyModeUI();
@@ -1733,6 +2045,11 @@
     }
 
     input.addEventListener('input', () => applyExpr(input.value));
+    for (const i of [0, 1]) {
+      const v = $('var-' + i);
+      v.addEventListener('change', () => setVarName(i, v.value));
+      v.addEventListener('keydown', (e) => { if (e.key === 'Enter') setVarName(i, v.value); });
+    }
     $('preview').addEventListener('click', (e) => {
       const b = e.target.closest('button.param');
       if (b) selectStudy(b.dataset.param);
@@ -1782,12 +2099,13 @@
     renderLines();
     renderPins();
     renderSampling();
-    $('clear-snaps').addEventListener('click', () => { state.snapshots = []; renderCurves(); redraw(); });
+    $('clear-snaps').addEventListener('click', () => { state.snapshots = []; clearCtrlSel(); renderCurves(); redraw(); });
     const curves = $('curves');
     curves.addEventListener('click', (e) => {
       const b = e.target.closest('button.remove');
       if (!b) return;
       state.snapshots.splice(Number(b.closest('li').dataset.index), 1);
+      clearCtrlSel();
       renderCurves();
       redraw();
     });
@@ -1838,6 +2156,15 @@
       });
     }
     for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', () => switchMode(b.dataset.mode));
+    const sessionMenu = $('session-menu');
+    const closeSessionMenu = () => { try { sessionMenu.hidePopover(); } catch {} };
+    $('session-save').addEventListener('click', () => { closeSessionMenu(); saveSessionFile(); });
+    $('session-open').addEventListener('click', () => { closeSessionMenu(); $('session-file').click(); });
+    $('session-file').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (f) openSessionFile(f);
+    });
     const exportMenu = $('export-menu');
     const closeExportMenu = () => { try { exportMenu.hidePopover(); } catch {} };
     $('export-csv').addEventListener('click', () => { closeExportMenu(); exportCsv(); });
@@ -1850,6 +2177,13 @@
       help.close();
       switchMode(b.dataset.mode || 'cart');
       state.values = {}; state.ranges = {}; state.studied = null;
+      // Les exemples sont écrits avec les variables par défaut.
+      state.vars[state.mode].forEach((v, i) => {
+        const d = DEFAULT_VARS[state.mode][i];
+        if (varSpec(v) !== varSpec(d)) for (const snap of state.snapshots) snap.expr = C.renameVar(snap.expr, varSpec(v), d);
+      });
+      state.vars[state.mode] = [...DEFAULT_VARS[state.mode]];
+      renderVarNames(); renderLines();
       input.value = b.dataset.expr;
       applyExpr(b.dataset.expr);
     }));

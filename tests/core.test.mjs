@@ -143,12 +143,29 @@ describe('points remarquables', () => {
     close(pts[0].x, 0, 1e-6); assert.equal(pts[0].kind, 'min');
   });
 
-  test('saut de floor non pris pour un zéro ; racine double non détectée (limite connue)', async () => {
+  test('saut de floor non pris pour un zéro ; fonction nulle → aucun ; pas de faux zéro près de 0', async () => {
     const r = await run((C) => {
       const z = (s) => { const f = C.compile(C.parse(s).ast); return C.remarkablePoints(C.sample(f, {}, -3.3, 3.3), 'zeros', (x) => f(x, {})); };
-      return { floor: z('floor(x) - 0.5').length, double: z('x**2').length, zero: z('0*x').length };
+      return { floor: z('floor(x) - 0.5').length, zero: z('0*x').length, near: z('x**2 + 1e-3').length, pos: z('x**2 + 1').length };
     });
-    assert.deepEqual(r, { floor: 0, double: 0, zero: 0 });
+    assert.deepEqual(r, { floor: 0, zero: 0, near: 0, pos: 0 });
+  });
+
+  test('racines doubles : x**2 → 0, (x-1)**2 → 1, sin(x)**2 → kπ ; sans doublon avec x**3', async () => {
+    const r = await run((C) => {
+      const z = (s, a = -3.3, b = 3.3, n) => { const f = C.compile(C.parse(s).ast); return C.remarkablePoints(C.sample(f, {}, a, b, n), 'zeros', (x) => f(x, {})).map((p) => p.x); };
+      return { sq: z('x**2'), sqOdd: z('x**2', -3, 3, 1001), shift: z('(x-1)**2'), sin2: z('sin(x)**2', -4, 4), cube: z('x**3') };
+    });
+    assert.equal(r.sq.length, 1); close(r.sq[0], 0, 1e-6);
+    assert.equal(r.sqOdd.length, 1); close(r.sqOdd[0], 0, 1e-6);
+    assert.equal(r.shift.length, 1); close(r.shift[0], 1, 1e-6);
+    assert.equal(r.sin2.length, 3); r.sin2.forEach((x, i) => close(x, (i - 1) * Math.PI, 1e-6));
+    assert.equal(r.cube.length, 1); close(r.cube[0], 0, 1e-4);
+  });
+
+  test('intersection tangente : x**2 et 0 en 0', async () => {
+    const r = await run((C) => C.intersections((x) => x * x, () => 0, -5, 5));
+    assert.equal(r.length, 1); close(r[0].x, 0, 1e-6); close(r[0].y, 0, 1e-9);
   });
 
   test('intersection de x et -x en 0 ; courbes confondues → aucune', async () => {
@@ -158,6 +175,23 @@ describe('points remarquables', () => {
     }));
     assert.equal(r.a.length, 1); close(r.a[0].x, 0); close(r.a[0].y, 0);
     assert.deepEqual(r.same, []);
+  });
+});
+
+describe('renameVar', () => {
+  test('ne renomme que les identifiants entiers', async () => {
+    const r = await run((C) => [
+      C.renameVar('a*x + exp(x) - xmax*x**2', 'x', 't'),
+      C.renameVar('np.exp(-x)+math.pi*x', 'x', 'u'),
+      C.renameVar('a*cos(b*theta) + θ', 'theta|θ', 't'),
+      C.renameVar('x^2 + x', 'x', 't'),
+    ]);
+    assert.deepEqual(r, ['a*t + exp(t) - xmax*t**2', 'np.exp(-u)+math.pi*u', 'a*cos(b*t) + t', 't^2 + t']);
+  });
+
+  test('noms de variable valides', async () => {
+    const r = await run((C) => ['t', 'omega', 'x1', 'θ', 'exp', 'pi', 'e', 'np', '1x', 'a b', ''].map((n) => C.isValidVarName(n)));
+    assert.deepEqual(r, [true, true, true, true, false, false, false, false, false, false, false]);
   });
 });
 

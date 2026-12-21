@@ -25,19 +25,28 @@ une connexion Internet, parce que Plotly est chargé depuis le CDN jsDelivr.
 - **Syntaxe** : `+ - * / ** %` et parenthèses ; fonctions `exp`, `log`,
   `log10`, `log2`, `sqrt`, `abs`, trigonométriques (directes, réciproques et
   hyperboliques), `floor`, `ceil` ; constantes `pi` et `e`. Les préfixes `np.`
-  et `math.` sont acceptés. Tout identifiant autre que `x` est un paramètre.
+  et `math.` sont acceptés. Tout identifiant autre que la variable est un
+  paramètre.
+- **Variable** : le panneau « Variable », en tête de chaque onglet, change son
+  nom (`x`, `θ` et `x, y` par défaut). L'équation et les courbes figées sont
+  renommées en même temps.
 - **Vues** : cartésienne `y = f(x)`, polaire `r = f(θ)` et 3D `z = f(x, y)`, une
   par onglet.
 - **Lecture** : valeurs au survol et écart entre la courbe vivante et les
   courbes figées. On peut épingler des points et ajouter des droites guides
-  verticales ou horizontales.
-- **Points remarquables** : zéros, extrema et intersections, recalculés quand
-  le curseur bouge.
+  verticales ou horizontales. Une droite figée se déplace en la glissant.
+- **Points remarquables** : zéros (racines doubles comprises), extrema et
+  intersections, recalculés quand le curseur bouge. **CTRL/⌘ + clic** sur deux
+  courbes affiche leurs intersections. Le survol et l'épinglage s'aimantent sur
+  les zéros proches. Les valeurs approchées sont précédées de « ≈ ».
 - **Style** : couleur et type de trait pour chaque courbe, thème clair ou
   sombre.
 - **Export** (bouton ↓ de la barre du haut) : PNG, et CSV au format français (`;` et virgule décimale) qui
   s'ouvre directement dans Excel.
 - **Partage** : tout l'état est dans l'URL. Il suffit de copier le lien.
+- **Session** (bouton dossier) : on enregistre la session dans un fichier
+  `.json` et on la rouvre depuis ce fichier. Sans lien, la page reprend
+  automatiquement la dernière session du navigateur.
 - **Aide-mémoire** (bouton `?`) : les fonctions courantes, avec des exemples
   cliquables.
 - **Plein écran** (icône de la barre du haut, ou touche `F`) : le
@@ -45,8 +54,8 @@ une connexion Internet, parce que Plotly est chargé depuis le CDN jsDelivr.
   « Figer ». On en sort par le ✕ en haut à droite, Échap ou `F`.
 - **Mobile** : en portrait, le graphe reste collé en haut pendant qu'on fait
   défiler les réglages. En paysage, le graphe et les réglages sont côte à côte.
-  Les sections de réglages se replient, et seules Équation, Paramètres et
-  Courbes sont ouvertes au départ.
+  Les sections de réglages se replient, et seules Variable, Équation,
+  Paramètres et Courbes sont ouvertes au départ.
 
 ## Développement
 
