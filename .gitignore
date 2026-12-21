@@ -1,0 +1,10 @@
+# Dépendances
+node_modules/
+
+# Résultats de tests (générés par npm run test:headed)
+test-results/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
