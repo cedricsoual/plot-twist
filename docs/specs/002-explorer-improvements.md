@@ -234,21 +234,6 @@ Les questions posées pendant la conception, dans l'ordre. Chaque option propos�
 - **sélectionné → Tout identifiant (recommandé)** : t, u, omega, x1… ; ni fonction, ni pi, ni e
 - Une seule lettre
 
-### 11. Comment veux-tu procéder ?
-- Spec puis plan (recommandé)
-- Implémenter directement
-- Une feature à la fois
-- **sélectionné → réponse libre** : « Je veux que tu me résumes la session q/a dans la spec docs/specs et que tu résumes la spec de manière concise également, ensuite tu fais un plan concis. »
-
-### 12. Où placer les tests de ces 6 points ?
-- **sélectionné → ui.test.mjs + core.test.mjs (recommandé)** : numérique dans le cœur, interaction avec Playwright
-- ui.test.mjs seulement
-
-### 13. Après la livraison : rouvrir une ancienne adresse (#s=…) ramène un vieil état au lieu de la dernière session. Que faire ?
-- **sélectionné → URL propre + « Copier le lien » (recommandé)** : le lien est lu à l'ouverture puis retiré ; le partage passe par le menu Session
-- Plus d'état dans l'URL : on supprime le partage par lien
-- Garder, mais la session gagne : un lien partagé ne marcherait que sur un navigateur sans session
-
 ## Écarts à l'implémentation
 Constatés lors de l'implémentation (2026-12-21).
 
@@ -261,7 +246,7 @@ Constatés lors de l'implémentation (2026-12-21).
 
 ### 3. Sessions
 - **Ouverture d'un fichier** : l'état est écrit dans localStorage, puis la page est rechargée. Si localStorage n'est pas disponible, l'état passe par le hash. Cela évite d'écrire une remise à zéro de l'état à part.
-- **Adresse propre (décidé après la livraison, question 13)** : l'état n'est plus écrit en continu dans l'URL. Un lien `#s=…` est appliqué à l'ouverture, puis retiré de l'adresse. Pour partager, l'entrée « Copier le lien de partage » (`#session-link`) du menu Session copie le lien complet dans le presse-papiers, avec repli sur `prompt()`. Avec l'état écrit en continu, rouvrir une ancienne adresse (historique, favori, onglet restauré) ramenait un vieil état au lieu de la dernière session.
+- **Adresse propre (décidé après la livraison)** : l'état n'est plus écrit en continu dans l'URL. Un lien `#s=…` est appliqué à l'ouverture, puis retiré de l'adresse. Pour partager, l'entrée « Copier le lien de partage » (`#session-link`) du menu Session copie le lien complet dans le presse-papiers, avec repli sur `prompt()`. Avec l'état écrit en continu, rouvrir une ancienne adresse (historique, favori, onglet restauré) ramenait un vieil état au lieu de la dernière session.
 - **Fichier invalide** : le message passe par `alert()`. L'app n'a pas de zone de notification globale.
 - **Noms d'éléments** : `#session-toggle`, `#session-menu`, `#session-save`, `#session-open` et `#session-file`. Le complément du plan est appliqué. Il n'y a pas de confirmation avant de remplacer l'état.
 
