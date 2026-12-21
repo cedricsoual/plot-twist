@@ -334,7 +334,10 @@ describe('onglets cartésien / polaire / 3D', () => {
     d = await page.evaluate(() => document.getElementById('plot').data.map((t) => ({ meta: t.meta, nz: t.z.length, opacity: t.opacity })));
     assert.deepEqual(d.map((x) => [x.meta, x.nz]), [['live', 25], ['snap', 25]]);
     assert.equal(d[1].opacity, 0.55);
+    await page.click('#export-toggle');
+    assert.equal(await page.isVisible('#export-png'), true);
     assert.equal(await page.isVisible('#export-csv'), false, 'pas de CSV en 3D');
+    await page.keyboard.press('Escape');
     await page.waitForFunction(() => location.hash.includes('%22mode%22%3A%22surf%22') && location.hash.includes('%22grid%22%3A25'));
     const page2 = await openPage(await page.evaluate(() => location.hash));
     assert.equal(await page2.getAttribute('#tab-surf', 'aria-selected'), 'true');
@@ -411,7 +414,7 @@ describe('survol, points, exports', () => {
     await page.click('#preview button.param[data-param="a"]');
     await setSlider(page, 'a', 2.5);
     await page.click('#freeze');
-    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#export-csv')]);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#export-toggle').then(() => page.click('#export-csv'))]);
     assert.equal(dl.suggestedFilename(), 'plot-twist.csv');
     const csv = (await readFile(await dl.path(), 'utf8')).replace(/^﻿/, '');
     const lines = csv.trim().split('\r\n');
@@ -423,7 +426,7 @@ describe('survol, points, exports', () => {
 
   test('export PNG déclenche un téléchargement', async () => {
     const page = await openPage();
-    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#export-png')]);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#export-toggle').then(() => page.click('#export-png'))]);
     assert.match(dl.suggestedFilename(), /^plot-twist\.png$/);
   });
 });
@@ -455,7 +458,7 @@ describe('URL et aide-mémoire', () => {
 
   test('exemple cliquable de l’aide → champ rempli, paramètres par défaut', async () => {
     const page = await openPage();
-    await page.click('#help summary');
+    await page.click('#help-open');
     await page.click('button.example[data-expr="a*exp(-b*x)"]');
     await settle(page);
     assert.equal(await page.inputValue('#expr'), 'a*exp(-b*x)');

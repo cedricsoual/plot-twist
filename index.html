@@ -45,10 +45,17 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) header h1 { background-image: linear-gradient(90deg, #60a5fa, #a78bfa 55%, #f472b6); } }
   :root[data-theme="dark"] header h1 { background-image: linear-gradient(90deg, #60a5fa, #a78bfa 55%, #f472b6); }
   main { display: grid; grid-template-columns: 380px 1fr; gap: 12px; padding: 12px; align-items: start; }
-  @media (max-width: 860px) { main { grid-template-columns: 1fr; } .plot-wrap { position: static; height: 70vh; } }
   .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
   .controls { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
-  section h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 6px; }
+  section h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0; }
+  /* Sections repliables : le titre devient un bouton, le reste va dans .sec-body. */
+  .sec-body { margin-top: 8px; }
+  .sec-toggle { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; cursor: pointer; }
+  .sec-toggle:hover { color: var(--text); }
+  .sec-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+  .sec-toggle::before { content: ''; flex: none; width: 6px; height: 6px; margin: 0 2px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+  .sec-toggle[aria-expanded="true"]::before { transform: rotate(45deg); }
+  @media (prefers-reduced-motion: reduce) { .sec-toggle::before { transition: none; } }
   .expr-row { display: flex; align-items: center; gap: 6px; font-family: ui-monospace, Menlo, monospace; }
   #expr { flex: 1; background: var(--field); color: var(--text); font: 15px ui-monospace, Menlo, monospace; padding: 7px 8px; border: 1px solid var(--border); border-radius: 6px; }
   #expr.invalid { border-color: var(--error); outline-color: var(--error); }
@@ -108,16 +115,84 @@
   .grid4 label { display: flex; flex-direction: column; }
   .checks { display: flex; flex-wrap: wrap; gap: 10px; }
   details summary { cursor: pointer; font-weight: 600; }
+  /* Barre du haut : collante, avec les actions (export, aide, thème). */
+  header { position: sticky; top: 0; z-index: 20; }
+  .actions { display: flex; gap: 6px; align-items: center; }
+  button.icon { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 32px; padding: 0 8px; font-weight: 700; }
+  button.icon svg { width: 17px; height: 17px; }
+  .menu { position: fixed; inset: auto; top: calc(var(--header-h, 58px) + 4px); right: 12px; margin: 0; padding: 4px; min-width: 170px;
+    background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .35); }
+  .menu-item { display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 8px 10px; border-radius: 5px; cursor: pointer; }
+  .menu-item:hover, .menu-item:focus-visible { background: var(--accent-soft); outline: none; }
+  .menu-item[hidden] { display: none; }
+  /* Aide-mémoire : fenêtre modale. */
+  #help { width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 48px); max-height: calc(100svh - 48px); padding: 0;
+    background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 20px 50px -15px rgba(0, 0, 0, .5); }
+  #help::backdrop { background: rgba(10, 12, 18, .45); }
+  .dialog-head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); }
+  .dialog-head h2 { margin: 0; font-size: 15px; }
+  .dialog-body { padding: 8px 16px 16px; }
   #help table { border-collapse: collapse; width: 100%; font-size: 12.5px; margin: 6px 0; }
   #help td { padding: 2px 4px; border-bottom: 1px solid var(--border); vertical-align: top; }
   #help code { font: 12.5px ui-monospace, Menlo, monospace; }
   button.example { font: 12.5px ui-monospace, Menlo, monospace; border: 1px solid var(--border); background: var(--field); color: var(--text); border-radius: 4px; padding: 2px 6px; cursor: pointer; margin: 2px; }
-  .plot-wrap { position: sticky; top: 12px; height: calc(100vh - 82px); min-height: 480px; display: flex; flex-direction: column; }
+  .plot-wrap { position: sticky; top: calc(var(--header-h, 58px) + 12px); height: calc(100vh - var(--header-h, 58px) - 24px); min-height: 480px; display: flex; flex-direction: column; }
   #plot { flex: 1; min-height: 0; }
   #readout { min-height: 2.6em; padding: 4px 8px; border-top: 1px solid var(--border); font: 12px ui-monospace, Menlo, monospace; color: var(--text); }
   #readout:empty::before { content: 'Survolez le graphe pour lire les valeurs.'; color: var(--muted); font-family: system-ui, sans-serif; }
   body:not([data-mode="cart"]) #readout:empty::before { content: 'Survolez une courbe : ses valeurs s\2019 affichent dans l\2019 infobulle. Glisser pour tourner, molette pour zoomer.'; }
   #plot-error { color: var(--error); padding: 20px; }
+
+  /* ---------- Mobile : graphe collant en haut, réglages en dessous ---------- */
+  @media (max-width: 860px) {
+    header { padding: 8px 12px; gap: 8px; }
+    .logo { width: 30px; height: 30px; }
+    header h1 { font-size: 18px; }
+    .tagline { display: none; }
+    .tabs { flex: 1 1 auto; min-width: 0; }
+    .tab { flex: 1; padding: 6px 6px; }
+    #theme-toggle .lbl { display: none; }
+    main { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px; }
+    .controls { overflow: visible; }
+    .plot-wrap { order: -1; position: sticky; top: var(--header-h, 0px); z-index: 10; height: 48vh; height: 48svh; min-height: 260px; padding: 4px; box-shadow: 0 8px 16px -10px rgba(0, 0, 0, .45); }
+    .plot-hint { display: none; }
+    #params .study { scroll-margin: calc(var(--header-h, 0px) + 48svh + 16px) 0 16px; }
+    #readout { min-height: 0; padding: 3px 6px; font-size: 11px; }
+    .sec-toggle { min-height: 30px; }
+    /* 16 px minimum : sinon iOS zoome sur le champ à la saisie. */
+    input[type=text], input[type=number], select, #expr { font-size: 16px; }
+    .items select { font-size: 16px; }
+    button.btn { padding: 8px 12px; }
+    .checks input { width: 18px; height: 18px; }
+  }
+  @media (max-width: 600px) {
+    header { flex-wrap: nowrap; padding: 6px 8px; gap: 6px; }
+    .brand > div { display: none; }
+    .tab .sym { display: none; }
+    .actions { gap: 4px; }
+    button.icon { min-width: 32px; padding: 0 6px; }
+  }
+  @media (max-width: 480px) {
+    .grid4 { grid-template-columns: repeat(2, 1fr); }
+  }
+  /* Téléphone en paysage : graphe à gauche sur toute la hauteur, barre et réglages à droite. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 42%); align-items: start; }
+    main { display: contents; }
+    .plot-wrap { order: 0; grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 0;
+      border-radius: 0; border-width: 0 1px 0 0; box-shadow: none; padding: 4px; }
+    header { grid-column: 2; grid-row: 1; flex-wrap: nowrap; padding: 6px 8px; gap: 6px; }
+    header .brand { display: none; }
+    .tabs { flex: 1 1 auto; min-width: 0; }
+    .tab { flex: 1; padding: 6px 4px; }
+    .tab .sym, #theme-toggle .lbl { display: none; }
+    .controls { grid-column: 2; grid-row: 2; padding: 8px; gap: 8px; }
+    #params .study { scroll-margin: calc(var(--header-h, 0px) + 8px) 0 8px; }
+    .menu { top: calc(var(--header-h, 44px) + 4px); }
+  }
+  @media (hover: none) {
+    body[data-mode="cart"] #readout:empty::before { content: 'Touchez une courbe pour lire les valeurs.'; }
+  }
 </style>
 </head>
 <body>
@@ -144,7 +219,16 @@
     <button class="tab" role="tab" id="tab-polar" data-mode="polar" type="button">Polaire<span class="sym">r(θ)</span></button>
     <button class="tab" role="tab" id="tab-surf" data-mode="surf" type="button">3D<span class="sym">z(x, y)</span></button>
   </nav>
-  <button class="btn" id="theme-toggle" type="button" aria-label="Basculer le thème clair / sombre"></button></header>
+  <div class="actions">
+    <button class="btn icon" id="export-toggle" type="button" popovertarget="export-menu" aria-label="Exporter" title="Exporter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+    <button class="btn icon" id="help-open" type="button" aria-haspopup="dialog" aria-label="Aide-mémoire" title="Aide-mémoire">?</button>
+    <button class="btn" id="theme-toggle" type="button" aria-label="Basculer le thème clair / sombre"></button>
+  </div>
+</header>
+<div id="export-menu" class="menu" popover role="menu" aria-label="Exporter">
+  <button class="menu-item" id="export-png" type="button" role="menuitem">Image PNG</button>
+  <button class="menu-item" id="export-csv" type="button" role="menuitem" data-modes="cart polar">Données CSV</button>
+</div>
 <main>
   <div class="controls">
     <section class="panel">
@@ -167,19 +251,6 @@
         <button class="btn" id="freeze" type="button">Figer</button>
         <button class="btn" id="clear-snaps" type="button">Tout effacer</button>
       </div>
-    </section>
-
-    <section class="panel" data-modes="cart">
-      <h2>Droites</h2>
-      <ul id="lines" class="items"></ul>
-      <div class="hint">Clic dans le graphe (hors courbe) : droite verticale, nouveau clic : horizontale ; double-clic pour la figer ici.</div>
-    </section>
-
-    <section class="panel" data-modes="cart">
-      <h2>Points épinglés</h2>
-      <ul id="pins" class="items"></ul>
-      <div class="hint">Clic sur une courbe pour épingler les coordonnées du point.</div>
-      <div class="buttons"><button class="btn" id="clear-pins" type="button">Tout effacer</button></div>
     </section>
 
     <section class="panel">
@@ -213,59 +284,17 @@
       </div>
     </section>
 
-    <section class="panel">
-      <h2>Export</h2>
-      <div class="buttons">
-        <button class="btn" id="export-png" type="button">Image PNG</button>
-        <button class="btn" id="export-csv" type="button" data-modes="cart polar">Données CSV</button>
-      </div>
+    <section class="panel" data-modes="cart">
+      <h2>Droites</h2>
+      <ul id="lines" class="items"></ul>
+      <div class="hint">Clic dans le graphe (hors courbe) : droite verticale, nouveau clic : horizontale ; double-clic pour la figer ici.</div>
     </section>
 
-    <section class="panel">
-      <details id="help">
-        <summary>Aide-mémoire (syntaxe Python)</summary>
-        <table>
-          <tr><td><code>+ - * /</code></td><td>opérations ; <code>*</code> obligatoire : <code>2*x</code>, pas <code>2x</code></td></tr>
-          <tr><td><code>x**2</code></td><td>puissance (<code>^</code> n'est pas accepté)</td></tr>
-          <tr><td><code>%</code></td><td>modulo</td></tr>
-          <tr><td><code>exp(x)</code></td><td>exponentielle e<sup>x</sup></td></tr>
-          <tr><td><code>log(x)</code></td><td>logarithme népérien ; <code>log10</code>, <code>log2</code></td></tr>
-          <tr><td><code>sqrt(x)</code></td><td>racine carrée</td></tr>
-          <tr><td><code>abs(x)</code></td><td>valeur absolue</td></tr>
-          <tr><td><code>sin cos tan</code></td><td>trigonométrie (radians)</td></tr>
-          <tr><td><code>arcsin arccos arctan</code></td><td>aussi <code>asin acos atan</code></td></tr>
-          <tr><td><code>sinh cosh tanh</code></td><td>hyperboliques</td></tr>
-          <tr><td><code>floor ceil</code></td><td>partie entière inférieure / supérieure</td></tr>
-          <tr><td><code>pi</code>, <code>e</code></td><td>constantes (<code>e</code> ne peut pas être un paramètre)</td></tr>
-          <tr><td><code>np.exp</code>, <code>math.pi</code></td><td>préfixes acceptés et ignorés</td></tr>
-          <tr><td>a, b, k1, omega…</td><td>tout autre nom est un paramètre, partagé entre les onglets</td></tr>
-          <tr><td>variables</td><td>cartésien : <code>x</code> ; polaire : <code>theta</code> ou <code>θ</code> ; 3D : <code>x</code> et <code>y</code></td></tr>
-        </table>
-        <div class="hint">Les points remarquables sont calculés numériquement : une racine double (ex. <code>x**2</code>, qui touche 0 sans changer de signe) n'est pas détectée.</div>
-        <div class="examples-title">Exemples cartésiens</div>
-        <div>
-          <button class="example" type="button" data-expr="a*exp(-b*x)">a*exp(-b*x)</button>
-          <button class="example" type="button" data-expr="a*sin(b*x + c)">a*sin(b*x + c)</button>
-          <button class="example" type="button" data-expr="a*x**2 + b*x + c">a*x**2 + b*x + c</button>
-          <button class="example" type="button" data-expr="a/(1 + exp(-k*(x - x0)))">a/(1 + exp(-k*(x - x0)))</button>
-          <button class="example" type="button" data-expr="a*exp(-(x - m)**2/(2*s**2))">a*exp(-(x - m)**2/(2*s**2))</button>
-          <button class="example" type="button" data-expr="a*log(b*x)">a*log(b*x)</button>
-        </div>
-        <div class="examples-title">Exemples polaires</div>
-        <div>
-          <button class="example" type="button" data-mode="polar" data-expr="a*cos(b*theta)">a*cos(b*theta)</button>
-          <button class="example" type="button" data-mode="polar" data-expr="a + b*cos(theta)">a + b*cos(theta)</button>
-          <button class="example" type="button" data-mode="polar" data-expr="a*theta">a*theta</button>
-          <button class="example" type="button" data-mode="polar" data-expr="exp(sin(theta)) - 2*cos(b*theta) + sin(theta/12)**5">papillon</button>
-        </div>
-        <div class="examples-title">Exemples 3D</div>
-        <div>
-          <button class="example" type="button" data-mode="surf" data-expr="a*sin(x)*cos(b*y)">a*sin(x)*cos(b*y)</button>
-          <button class="example" type="button" data-mode="surf" data-expr="a*exp(-(x**2 + y**2)/b)">a*exp(-(x**2 + y**2)/b)</button>
-          <button class="example" type="button" data-mode="surf" data-expr="a*(x**2 - y**2)/10">a*(x**2 - y**2)/10</button>
-          <button class="example" type="button" data-mode="surf" data-expr="sin(a*sqrt(x**2 + y**2))">sin(a*sqrt(x**2 + y**2))</button>
-        </div>
-      </details>
+    <section class="panel" data-modes="cart">
+      <h2>Points épinglés</h2>
+      <ul id="pins" class="items"></ul>
+      <div class="hint">Clic sur une courbe pour épingler les coordonnées du point.</div>
+      <div class="buttons"><button class="btn" id="clear-pins" type="button">Tout effacer</button></div>
     </section>
 
     <section class="panel">
@@ -284,6 +313,53 @@
     <div class="hint plot-hint" data-modes="cart">Clic : droite verticale → horizontale · double-clic : figer la droite · clic sur une courbe : épingler le point · Échap : annuler la droite</div>
   </div>
 </main>
+
+<dialog id="help" aria-labelledby="help-title">
+  <div class="dialog-head"><h2 id="help-title">Aide-mémoire (syntaxe Python)</h2><button class="btn icon" id="help-close" type="button" aria-label="Fermer">✕</button></div>
+  <div class="dialog-body">
+    <table>
+      <tr><td><code>+ - * /</code></td><td>opérations ; <code>*</code> obligatoire : <code>2*x</code>, pas <code>2x</code></td></tr>
+      <tr><td><code>x**2</code></td><td>puissance (<code>^</code> n'est pas accepté)</td></tr>
+      <tr><td><code>%</code></td><td>modulo</td></tr>
+      <tr><td><code>exp(x)</code></td><td>exponentielle e<sup>x</sup></td></tr>
+      <tr><td><code>log(x)</code></td><td>logarithme népérien ; <code>log10</code>, <code>log2</code></td></tr>
+      <tr><td><code>sqrt(x)</code></td><td>racine carrée</td></tr>
+      <tr><td><code>abs(x)</code></td><td>valeur absolue</td></tr>
+      <tr><td><code>sin cos tan</code></td><td>trigonométrie (radians)</td></tr>
+      <tr><td><code>arcsin arccos arctan</code></td><td>aussi <code>asin acos atan</code></td></tr>
+      <tr><td><code>sinh cosh tanh</code></td><td>hyperboliques</td></tr>
+      <tr><td><code>floor ceil</code></td><td>partie entière inférieure / supérieure</td></tr>
+      <tr><td><code>pi</code>, <code>e</code></td><td>constantes (<code>e</code> ne peut pas être un paramètre)</td></tr>
+      <tr><td><code>np.exp</code>, <code>math.pi</code></td><td>préfixes acceptés et ignorés</td></tr>
+      <tr><td>a, b, k1, omega…</td><td>tout autre nom est un paramètre, partagé entre les onglets</td></tr>
+      <tr><td>variables</td><td>cartésien : <code>x</code> ; polaire : <code>theta</code> ou <code>θ</code> ; 3D : <code>x</code> et <code>y</code></td></tr>
+    </table>
+    <div class="hint">Les points remarquables sont calculés numériquement : une racine double (ex. <code>x**2</code>, qui touche 0 sans changer de signe) n'est pas détectée.</div>
+    <div class="examples-title">Exemples cartésiens</div>
+    <div>
+      <button class="example" type="button" data-expr="a*exp(-b*x)">a*exp(-b*x)</button>
+      <button class="example" type="button" data-expr="a*sin(b*x + c)">a*sin(b*x + c)</button>
+      <button class="example" type="button" data-expr="a*x**2 + b*x + c">a*x**2 + b*x + c</button>
+      <button class="example" type="button" data-expr="a/(1 + exp(-k*(x - x0)))">a/(1 + exp(-k*(x - x0)))</button>
+      <button class="example" type="button" data-expr="a*exp(-(x - m)**2/(2*s**2))">a*exp(-(x - m)**2/(2*s**2))</button>
+      <button class="example" type="button" data-expr="a*log(b*x)">a*log(b*x)</button>
+    </div>
+    <div class="examples-title">Exemples polaires</div>
+    <div>
+      <button class="example" type="button" data-mode="polar" data-expr="a*cos(b*theta)">a*cos(b*theta)</button>
+      <button class="example" type="button" data-mode="polar" data-expr="a + b*cos(theta)">a + b*cos(theta)</button>
+      <button class="example" type="button" data-mode="polar" data-expr="a*theta">a*theta</button>
+      <button class="example" type="button" data-mode="polar" data-expr="exp(sin(theta)) - 2*cos(b*theta) + sin(theta/12)**5">papillon</button>
+    </div>
+    <div class="examples-title">Exemples 3D</div>
+    <div>
+      <button class="example" type="button" data-mode="surf" data-expr="a*sin(x)*cos(b*y)">a*sin(x)*cos(b*y)</button>
+      <button class="example" type="button" data-mode="surf" data-expr="a*exp(-(x**2 + y**2)/b)">a*exp(-(x**2 + y**2)/b)</button>
+      <button class="example" type="button" data-mode="surf" data-expr="a*(x**2 - y**2)/10">a*(x**2 - y**2)/10</button>
+      <button class="example" type="button" data-mode="surf" data-expr="sin(a*sqrt(x**2 + y**2))">sin(a*sqrt(x**2 + y**2))</button>
+    </div>
+  </div>
+</dialog>
 
 <!-- Cœur logique : pas de DOM, pas de Plotly. -->
 <script>
@@ -605,6 +681,7 @@
   'use strict';
   const C = window.PlotTwist;
   const $ = (id) => document.getElementById(id);
+  const mobileQuery = window.matchMedia('(max-width: 860px)');
 
   const DEFAULT_EXPR = 'a*sin(b*x + c)';
   // Trois modes de visualisation : chacun a son équation et ses courbes figées ; paramètres et styles sont partagés.
@@ -809,6 +886,8 @@
     renderPreview();
     renderParams();
     redraw();
+    // Sur mobile, le graphe colle en haut : on amène le curseur juste en dessous.
+    if (mobileQuery.matches) document.querySelector('#params .study')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   // ---------- Liste des courbes (style, instantanés) ----------
@@ -987,8 +1066,31 @@
   const currentTheme = () => document.documentElement.dataset.theme || (darkQuery.matches ? 'dark' : 'light');
   function renderThemeButton() {
     const dark = currentTheme() === 'dark';
-    $('theme-toggle').textContent = dark ? '☀︎ Mode clair' : '☾ Mode sombre';
+    $('theme-toggle').innerHTML = dark ? '☀︎<span class="lbl"> Mode clair</span>' : '☾<span class="lbl"> Mode sombre</span>';
     $('theme-toggle').setAttribute('aria-pressed', String(dark));
+  }
+  // ---------- Sections repliables ----------
+  // Sur mobile, seules les sections utiles au premier geste sont ouvertes ; rien n'est mémorisé.
+  const OPEN_ON_MOBILE = new Set(['Équation', 'Paramètres', 'Courbes']);
+  function setupSections() {
+    const mobile = mobileQuery.matches;
+    document.querySelectorAll('.controls > section.panel > h2').forEach((h2, i) => {
+      const body = document.createElement('div');
+      body.className = 'sec-body';
+      body.id = 'sec-body-' + i;
+      while (h2.nextSibling) body.appendChild(h2.nextSibling);
+      h2.parentElement.appendChild(body);
+      const title = h2.textContent.trim();
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sec-toggle';
+      btn.textContent = title;
+      btn.setAttribute('aria-controls', body.id);
+      h2.replaceChildren(btn);
+      const set = (open) => { btn.setAttribute('aria-expanded', String(open)); body.hidden = !open; };
+      set(!mobile || OPEN_ON_MOBILE.has(title));
+      btn.addEventListener('click', () => set(body.hidden));
+    });
   }
   function toggleTheme() {
     const t = currentTheme() === 'dark' ? 'light' : 'dark';
@@ -1556,6 +1658,10 @@
       const b = e.target.closest('button.param');
       if (b) selectStudy(b.dataset.param);
     });
+    setupSections();
+    // Hauteur de la barre du haut, pour placer le graphe collant juste en dessous.
+    const header = document.querySelector('header');
+    new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px')).observe(header);
     renderThemeButton();
     $('theme-toggle').addEventListener('click', toggleTheme);
     darkQuery.addEventListener('change', () => { renderThemeButton(); redraw(); });
@@ -1652,9 +1758,16 @@
       });
     }
     for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', () => switchMode(b.dataset.mode));
-    $('export-csv').addEventListener('click', exportCsv);
-    $('export-png').addEventListener('click', exportPng);
+    const exportMenu = $('export-menu');
+    const closeExportMenu = () => { try { exportMenu.hidePopover(); } catch {} };
+    $('export-csv').addEventListener('click', () => { closeExportMenu(); exportCsv(); });
+    $('export-png').addEventListener('click', () => { closeExportMenu(); exportPng(); });
+    const help = $('help');
+    $('help-open').addEventListener('click', () => help.showModal());
+    $('help-close').addEventListener('click', () => help.close());
+    help.addEventListener('click', (e) => { if (e.target === help) help.close(); }); // clic sur le fond
     document.querySelectorAll('button.example').forEach((b) => b.addEventListener('click', () => {
+      help.close();
       switchMode(b.dataset.mode || 'cart');
       state.values = {}; state.ranges = {}; state.studied = null;
       input.value = b.dataset.expr;

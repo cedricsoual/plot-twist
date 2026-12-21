@@ -35,10 +35,15 @@ une connexion Internet, parce que Plotly est chargé depuis le CDN jsDelivr.
   le curseur bouge.
 - **Style** : couleur et type de trait pour chaque courbe, thème clair ou
   sombre.
-- **Export** : PNG, et CSV au format français (`;` et virgule décimale) qui
+- **Export** (bouton ↓ de la barre du haut) : PNG, et CSV au format français (`;` et virgule décimale) qui
   s'ouvre directement dans Excel.
 - **Partage** : tout l'état est dans l'URL. Il suffit de copier le lien.
-- **Aide-mémoire** : les fonctions courantes, avec des exemples cliquables.
+- **Aide-mémoire** (bouton `?`) : les fonctions courantes, avec des exemples
+  cliquables.
+- **Mobile** : en portrait, le graphe reste collé en haut pendant qu'on fait
+  défiler les réglages. En paysage, le graphe et les réglages sont côte à côte.
+  Les sections de réglages se replient, et seules Équation, Paramètres et
+  Courbes sont ouvertes au départ.
 
 ## Développement
 
