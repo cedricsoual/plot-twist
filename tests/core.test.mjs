@@ -6,8 +6,8 @@ let page;
 before(async () => { page = await openPage(); });
 after(closeBrowser);
 
-/** Évalue une fonction dans la page avec window.Courbes en premier argument. */
-const run = (fn, ...args) => page.evaluate(([src, a]) => new Function('C', 'args', `return (${src})(C, ...args)`)(window.Courbes, a), [fn.toString(), args]);
+/** Évalue une fonction dans la page avec window.PlotTwist en premier argument. */
+const run = (fn, ...args) => page.evaluate(([src, a]) => new Function('C', 'args', `return (${src})(C, ...args)`)(window.PlotTwist, a), [fn.toString(), args]);
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
 
 describe('parse', () => {

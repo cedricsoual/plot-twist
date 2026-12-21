@@ -49,7 +49,7 @@ npm run test:headed  # navigateur visible + rapport dans test-results/report.htm
 Les tests chargent `index.html` en `file://`. Le CDN Plotly est intercepté et
 servi depuis `node_modules`. Le cœur logique (parseur, échantillonnage, points
 remarquables, CSV, état) ne dépend ni du DOM ni de Plotly, et il est exposé sur
-`window.Courbes`.
+`window.PlotTwist`.
 
 ## Arborescence
 

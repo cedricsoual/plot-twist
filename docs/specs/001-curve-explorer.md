@@ -81,7 +81,7 @@ vérifiée). La page a donc besoin d'Internet à l'ouverture. Plotly fournit le
 zoom, le déplacement, le survol et l'export PNG.
 
 **Cœur logique** : il n'utilise ni le DOM ni Plotly et il est exposé sur
-`window.Courbes`, pour l'UI comme pour les tests. Interface :
+`window.PlotTwist`, pour l'UI comme pour les tests. Interface :
 - `parse(source) → { ok: true, ast, params: string[] } | { ok: false, error: string, position?: number }`
   - Grammaire : sous-ensemble d'une expression Python.
     - Nombres : `2`, `2.5`, `1e-3`.
@@ -257,7 +257,7 @@ zoom, le déplacement, le survol et l'export PNG.
 - **Thème clair / sombre** :
   - par défaut, la page suit le thème du système (`prefers-color-scheme`) ;
   - un bouton dans l'en-tête bascule le thème et mémorise le choix dans
-    `localStorage` (`courbes-theme`), appliqué avant le rendu ;
+    `localStorage` (`plot-twist-theme`), appliqué avant le rendu ;
   - les couleurs (y compris le fond, la grille, les axes et les marqueurs du
     graphe) sont des tokens CSS, redéfinis pour le thème sombre ;
   - les couleurs des courbes ne changent pas avec le thème.
@@ -275,7 +275,7 @@ zoom, le déplacement, le survol et l'export PNG.
   leurs coordonnées et sont recalculés à chaque changement. Zéros et extrema
   concernent la courbe vivante.
 - **Export** : le bouton PNG passe par l'export Plotly. Le bouton CSV
-  télécharge `courbes.csv`.
+  télécharge `plot-twist.csv`.
 - **Aide-mémoire** : un panneau repliable liste les opérateurs, les fonctions et
   les constantes, avec des exemples cliquables comme `a*exp(-b*x)`,
   `a*sin(b*x + c)` ou `a*x**2 + b*x + c`.
@@ -291,7 +291,7 @@ zoom, le déplacement, le survol et l'export PNG.
   qui est un écart assumé à la règle « sans build » : l'app elle-même n'en
   dépend pas.
 - Ce qu'on teste, c'est le comportement observable, à deux niveaux :
-  1. le cœur via `page.evaluate(() => window.Courbes…)` : précédence et erreurs
+  1. le cœur via `page.evaluate(() => window.PlotTwist…)` : précédence et erreurs
      du parseur, détection des paramètres, `NaN` et `null` hors domaine, coupure
      aux asymptotes, zéros, extrema et intersections sur des cas connus
      (`x**2 - 1` → ±1, `sin` → kπ), format CSV, aller-retour de l'état URL ;
@@ -429,7 +429,7 @@ Constatés lors de l'implémentation (2026-12-16).
 
   Pourquoi : complément du plan ; le navigateur headless de cette version de
   Playwright n'était pas en cache.
-- **API de test** : `Courbes.getState()` est exposé en lecture, en plus de
+- **API de test** : `PlotTwist.getState()` est exposé en lecture, en plus de
   l'API prévue. Les traces Plotly portent un `meta` (`curve`, `ref`, `live`,
   `snap`, `zeros`, `extrema`, `inter`). Pourquoi : les tests identifient les
   courbes sans dépendre de leur libellé.

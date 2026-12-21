@@ -357,7 +357,7 @@ describe('thème', () => {
     assert.equal(await bg(), dark ? '#1b1f27' : '#ffffff');
     assert.match(await page.textContent('#theme-toggle'), dark ? /clair/ : /sombre/);
     await page.reload();
-    await page.waitForFunction(() => window.Courbes?.ready);
+    await page.waitForFunction(() => window.PlotTwist?.ready);
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), t1);
     assert.deepEqual(page.errors, []);
   });
@@ -412,7 +412,7 @@ describe('survol, points, exports', () => {
     await setSlider(page, 'a', 2.5);
     await page.click('#freeze');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#export-csv')]);
-    assert.equal(dl.suggestedFilename(), 'courbes.csv');
+    assert.equal(dl.suggestedFilename(), 'plot-twist.csv');
     const csv = (await readFile(await dl.path(), 'utf8')).replace(/^﻿/, '');
     const lines = csv.trim().split('\r\n');
     assert.equal(lines[0], '# y = a*x');
@@ -424,7 +424,7 @@ describe('survol, points, exports', () => {
   test('export PNG déclenche un téléchargement', async () => {
     const page = await openPage();
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#export-png')]);
-    assert.match(dl.suggestedFilename(), /^courbes\.png$/);
+    assert.match(dl.suggestedFilename(), /^plot-twist\.png$/);
   });
 });
 

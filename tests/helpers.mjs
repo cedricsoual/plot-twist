@@ -28,7 +28,7 @@ export async function openPage(hash = '') {
     route.fulfill({ status: 200, contentType: 'application/javascript', body: plotlySrc }),
   );
   await page.goto(pageUrl + hash);
-  await page.waitForFunction(() => window.Courbes && window.Courbes.ready === true);
+  await page.waitForFunction(() => window.PlotTwist && window.PlotTwist.ready === true);
   page.errors = errors;
   return page;
 }

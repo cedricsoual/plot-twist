@@ -40,22 +40,22 @@ sont appliquées.
   Créer `package.json` (devDependencies `playwright`, `plotly.js-dist-min`,
   script `test`) et `tests/helpers.mjs` (lancement de Chromium, interception
   du CDN, ouverture de la page avec un hash optionnel). Créer un `index.html`
-  minimal qui expose `window.Courbes = {}`, et un test de fumée.
-  Fin : `npm test` vert (fumée : `window.Courbes` existe et Plotly est chargé).
-- [x] 2. Écrire le parseur `Courbes.parse`.
+  minimal qui expose `window.PlotTwist = {}`, et un test de fumée.
+  Fin : `npm test` vert (fumée : `window.PlotTwist` existe et Plotly est chargé).
+- [x] 2. Écrire le parseur `PlotTwist.parse`.
   Grammaire, précédences, fonctions et constantes, préfixes `np.`/`math.`,
   détection des paramètres, messages d'erreur (`^`, multiplication implicite,
   fonction inconnue).
   Fin : `tests/core.test.mjs`, tests du parseur, verts.
-- [x] 3. Écrire `Courbes.compile` et `Courbes.sample`.
+- [x] 3. Écrire `PlotTwist.compile` et `PlotTwist.sample`.
   `NaN` hors domaine, `null` pour les valeurs non finies, coupure aux
   asymptotes.
   Fin : tests `compile`/`sample` verts (`log(-1)` → `null`, `1/x` coupé en 0,
   `x**3` non coupé).
-- [x] 4. Écrire `Courbes.remarkablePoints` et `Courbes.intersections`.
+- [x] 4. Écrire `PlotTwist.remarkablePoints` et `PlotTwist.intersections`.
   Fin : tests verts (`x**2-1` → ±1, extrema de `sin` en π/2 + kπ, intersection
   de `x` et `-x` en 0).
-- [x] 5. Écrire `Courbes.toCsv`, `encodeState` et `decodeState`.
+- [x] 5. Écrire `PlotTwist.toCsv`, `encodeState` et `decodeState`.
   Fin : tests verts (format `;` et virgule décimale, cellule vide pour `null`,
   ligne `# y = …`, aller-retour de l'état à l'identique).
 - [x] 6. Construire l'UI de base : saisie, aperçu, tracé.
@@ -75,7 +75,7 @@ sont appliquées.
   Fin : tests UI verts.
 - [x] 9. Ajouter le survol, les points remarquables et les exports.
   Survol avec écart, cases à cocher et marqueurs, bouton CSV (téléchargement
-  de `courbes.csv`), bouton PNG.
+  de `plot-twist.csv`), bouton PNG.
   Fin : tests UI verts (marqueurs présents, contenu du CSV téléchargé, appel à
   l'export PNG).
 - [x] 10. Ajouter l'état dans l'URL et l'aide-mémoire.
