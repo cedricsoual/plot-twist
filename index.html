@@ -1,0 +1,1678 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plot Twist</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232563eb'/%3E%3Cstop offset='.55' stop-color='%237c3aed'/%3E%3Cstop offset='1' stop-color='%23db2777'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='1' y='1' width='38' height='38' rx='11' fill='url(%23g)'/%3E%3Cpath d='M6 20 C 10 6, 14 6, 18 20 S 26 34, 34 12' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='26.2' cy='27.6' r='3.6' fill='%23fde047'/%3E%3C/svg%3E">
+<script>
+  // Thème choisi par l'utilisateur (sinon : celui du système), appliqué avant le rendu.
+  try { const t = localStorage.getItem('courbes-theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch {}
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f7f9; --panel: #ffffff; --field: #ffffff; --text: #1d2330; --muted: #6b7385;
+    --border: #d9dde5; --accent: #1f77b4; --accent-soft: #e3effa; --error: #c0392b;
+    --readout: rgba(255,255,255,.92); --grid: #e6e8ee; --zero: #9aa0aa; --mark-zero: #111111; --mark-ext: #c0392b; --mark-inter: #6a1b9a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #12151b; --panel: #1b1f27; --field: #232833; --text: #e4e7ee; --muted: #9aa3b5;
+      --border: #333a47; --accent: #5aa9e6; --accent-soft: #1e3245; --error: #ff6b5b;
+      --readout: rgba(27,31,39,.92); --grid: #2b313c; --zero: #6c7484; --mark-zero: #f2f2f2; --mark-ext: #ff7a6b; --mark-inter: #c792ea;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #12151b; --panel: #1b1f27; --field: #232833; --text: #e4e7ee; --muted: #9aa3b5;
+    --border: #333a47; --accent: #5aa9e6; --accent-soft: #1e3245; --error: #ff6b5b;
+    --readout: rgba(27,31,39,.92); --grid: #2b313c; --zero: #6c7484; --mark-zero: #f2f2f2; --mark-ext: #ff7a6b; --mark-inter: #c792ea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--panel); display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 36px; height: 36px; flex: none; filter: drop-shadow(0 2px 6px rgba(124, 58, 237, .35)); transition: transform .4s cubic-bezier(.3, 1.6, .5, 1); }
+  .brand:hover .logo { transform: rotate(-8deg) scale(1.08); }
+  header h1 { margin: 0; font: 800 21px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: -.02em;
+    background: linear-gradient(90deg, #2563eb, #7c3aed 55%, #db2777); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tagline { font: italic 12px Georgia, "Times New Roman", serif; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; margin-top: 4px; }
+  .caret { -webkit-text-fill-color: #db2777; color: #db2777; margin-left: 2px; font-weight: 400; animation: blink 1.1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) header h1 { background-image: linear-gradient(90deg, #60a5fa, #a78bfa 55%, #f472b6); } }
+  :root[data-theme="dark"] header h1 { background-image: linear-gradient(90deg, #60a5fa, #a78bfa 55%, #f472b6); }
+  main { display: grid; grid-template-columns: 380px 1fr; gap: 12px; padding: 12px; align-items: start; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } .plot-wrap { position: static; height: 70vh; } }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  .controls { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+  section h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 6px; }
+  .expr-row { display: flex; align-items: center; gap: 6px; font-family: ui-monospace, Menlo, monospace; }
+  #expr { flex: 1; background: var(--field); color: var(--text); font: 15px ui-monospace, Menlo, monospace; padding: 7px 8px; border: 1px solid var(--border); border-radius: 6px; }
+  #expr.invalid { border-color: var(--error); outline-color: var(--error); }
+  #error { color: var(--error); min-height: 1.2em; font-size: 13px; margin-top: 4px; }
+  #preview { font: 17px "Cambria Math", "STIX Two Math", Georgia, serif; padding: 8px 4px; min-height: 2em; }
+  #preview sup { font-size: 70%; }
+  button.param { font: italic 17px Georgia, serif; border: 1px dashed var(--accent); background: var(--accent-soft); color: var(--accent); border-radius: 4px; padding: 0 4px; cursor: pointer; }
+  button.param.studied { background: var(--accent); color: var(--panel); border-style: solid; }
+  .hint { color: var(--muted); font-size: 12.5px; }
+  .param-row { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 6px; margin: 4px 0; }
+  .param-row label { font: italic 15px Georgia, serif; }
+  .study { border: 1px solid var(--accent); border-radius: 6px; padding: 8px; background: var(--accent-soft); margin: 6px 0; }
+  .study .top { display: flex; align-items: center; gap: 8px; }
+  .study .top label { font: italic 16px Georgia, serif; }
+  .study input[type=range] { flex: 1; }
+  .study .bounds { display: flex; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .study .bounds label { display: flex; flex-direction: column; flex: 1; }
+  input[type=number] { width: 100%; background: var(--field); color: var(--text); padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font: 13px ui-monospace, Menlo, monospace; }
+  .study .top input[type=number] { width: 90px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  button.btn { border: 1px solid var(--border); background: var(--field); color: var(--text); border-radius: 5px; padding: 5px 10px; cursor: pointer; font: inherit; }
+  button.btn:hover:not(:disabled) { border-color: var(--accent); }
+  button.btn:disabled { opacity: .45; cursor: default; }
+  .items { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+  .items li { display: flex; align-items: center; gap: 6px; font-size: 12.5px; min-width: 0; }
+  .items input[type=color] { width: 28px; height: 22px; padding: 0; border: 1px solid var(--border); border-radius: 4px; background: none; cursor: pointer; flex: none; }
+  .items select { background: var(--field); color: var(--text); font: inherit; font-size: 12px; padding: 1px 2px; border: 1px solid var(--border); border-radius: 4px; flex: none; }
+  .items .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .items button.remove { border: 0; background: none; cursor: pointer; color: var(--muted); flex: none; }
+  .items .label { display: flex; flex-direction: column; }
+  .items .label > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .items .eq { font: 12px ui-monospace, Menlo, monospace; }
+  .items .vals { color: var(--muted); font-size: 12px; }
+  .items input.line-eq { flex: 1; min-width: 0; font: 12.5px ui-monospace, Menlo, monospace; padding: 2px 6px; border: 1px solid var(--border); border-radius: 4px; background: var(--field); color: var(--text); }
+  .items input.line-eq.invalid { border-color: var(--error); }
+  .items .swatch { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .items:empty { display: none; }
+  .items:not(:empty) + .hint { display: none; }
+  .sampling { display: flex; gap: 8px; align-items: center; }
+  .sampling input[type=range] { flex: 1; }
+  .sampling input[type=number] { width: 90px; }
+  .plot-hint { padding: 4px 8px 0; }
+  header { flex-wrap: wrap; gap: 10px; }
+  .tabs { display: flex; gap: 3px; padding: 3px; background: var(--field); border: 1px solid var(--border); border-radius: 10px; }
+  .tab { border: 0; background: none; padding: 6px 14px; border-radius: 7px; color: var(--muted); cursor: pointer; font: 600 13px system-ui, sans-serif; }
+  .tab:hover { color: var(--text); }
+  .tab[aria-selected="true"] { background: var(--accent); color: var(--panel); }
+  .tab .sym { font: italic 13px Georgia, serif; opacity: .8; margin-left: 4px; }
+  [data-modes][hidden] { display: none !important; }
+  body[data-mode="surf"] #curves select { display: none; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 12px; color: var(--muted); }
+  .grid2 label { display: flex; flex-direction: column; }
+  .grid2 input[type=text] { width: 100%; padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font: 13px ui-monospace, Menlo, monospace; background: var(--field); color: var(--text); }
+  .grid2 input.invalid { border-color: var(--error); }
+  .examples-title { font-weight: 600; font-size: 12.5px; margin: 8px 0 2px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 12px; color: var(--muted); }
+  .grid4 label { display: flex; flex-direction: column; }
+  .checks { display: flex; flex-wrap: wrap; gap: 10px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  #help table { border-collapse: collapse; width: 100%; font-size: 12.5px; margin: 6px 0; }
+  #help td { padding: 2px 4px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  #help code { font: 12.5px ui-monospace, Menlo, monospace; }
+  button.example { font: 12.5px ui-monospace, Menlo, monospace; border: 1px solid var(--border); background: var(--field); color: var(--text); border-radius: 4px; padding: 2px 6px; cursor: pointer; margin: 2px; }
+  .plot-wrap { position: sticky; top: 12px; height: calc(100vh - 82px); min-height: 480px; display: flex; flex-direction: column; }
+  #plot { flex: 1; min-height: 0; }
+  #readout { min-height: 2.6em; padding: 4px 8px; border-top: 1px solid var(--border); font: 12px ui-monospace, Menlo, monospace; color: var(--text); }
+  #readout:empty::before { content: 'Survolez le graphe pour lire les valeurs.'; color: var(--muted); font-family: system-ui, sans-serif; }
+  body:not([data-mode="cart"]) #readout:empty::before { content: 'Survolez une courbe : ses valeurs s\2019 affichent dans l\2019 infobulle. Glisser pour tourner, molette pour zoomer.'; }
+  #plot-error { color: var(--error); padding: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+      <defs>
+        <linearGradient id="logo-bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#2563eb"/><stop offset="0.55" stop-color="#7c3aed"/><stop offset="1" stop-color="#db2777"/>
+        </linearGradient>
+        <linearGradient id="logo-wave" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#ffffff" stop-opacity="0.75"/><stop offset="1" stop-color="#ffffff"/>
+        </linearGradient>
+      </defs>
+      <rect x="1" y="1" width="38" height="38" rx="11" fill="url(#logo-bg)"/>
+      <path d="M6 22 C 11 10, 15 10, 20 20 S 29 30, 34 18" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="2.5 2.5" stroke-linecap="round"/>
+      <path d="M6 20 C 10 6, 14 6, 18 20 S 26 34, 34 12" fill="none" stroke="url(#logo-wave)" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="26.2" cy="27.6" r="3.2" fill="#fde047" stroke="#ffffff" stroke-width="1.2"/>
+    </svg>
+    <div><h1>Plot Twist<span class="caret" aria-hidden="true">▍</span></h1><div class="tagline" lang="la" title="Fais varier · compare · comprends">Varia · Compara · Intellege</div></div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Mode de visualisation">
+    <button class="tab" role="tab" id="tab-cart" data-mode="cart" type="button">Cartésien<span class="sym">y(x)</span></button>
+    <button class="tab" role="tab" id="tab-polar" data-mode="polar" type="button">Polaire<span class="sym">r(θ)</span></button>
+    <button class="tab" role="tab" id="tab-surf" data-mode="surf" type="button">3D<span class="sym">z(x, y)</span></button>
+  </nav>
+  <button class="btn" id="theme-toggle" type="button" aria-label="Basculer le thème clair / sombre"></button></header>
+<main>
+  <div class="controls">
+    <section class="panel">
+      <h2>Équation</h2>
+      <div class="expr-row"><span><span id="eq-lhs">y</span> =</span><input id="expr" type="text" spellcheck="false" autocomplete="off" aria-label="Expression de l'équation"></div>
+      <div id="error" role="alert"></div>
+      <div id="preview" aria-label="Aperçu de l'équation"></div>
+      <div class="hint" id="study-hint"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Paramètres</h2>
+      <div id="params"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Courbes</h2>
+      <ul id="curves" class="items"></ul>
+      <div class="buttons">
+        <button class="btn" id="freeze" type="button">Figer</button>
+        <button class="btn" id="clear-snaps" type="button">Tout effacer</button>
+      </div>
+    </section>
+
+    <section class="panel" data-modes="cart">
+      <h2>Droites</h2>
+      <ul id="lines" class="items"></ul>
+      <div class="hint">Clic dans le graphe (hors courbe) : droite verticale, nouveau clic : horizontale ; double-clic pour la figer ici.</div>
+    </section>
+
+    <section class="panel" data-modes="cart">
+      <h2>Points épinglés</h2>
+      <ul id="pins" class="items"></ul>
+      <div class="hint">Clic sur une courbe pour épingler les coordonnées du point.</div>
+      <div class="buttons"><button class="btn" id="clear-pins" type="button">Tout effacer</button></div>
+    </section>
+
+    <section class="panel">
+      <h2>Fenêtre</h2>
+      <div class="grid4" data-modes="cart">
+        <label>x min<input type="number" id="xmin" step="any"></label>
+        <label>x max<input type="number" id="xmax" step="any"></label>
+        <label>y min<input type="number" id="ymin" step="any"></label>
+        <label>y max<input type="number" id="ymax" step="any"></label>
+      </div>
+      <div class="grid2" data-modes="polar">
+        <label>θ min<input type="text" id="tmin" spellcheck="false"></label>
+        <label>θ max<input type="text" id="tmax" spellcheck="false"></label>
+      </div>
+      <div class="hint" data-modes="polar">En radians ; une expression est acceptée (ex. <code>2*pi</code>). r &lt; 0 est tracé à l'opposé (θ + π).</div>
+      <div class="grid4" data-modes="surf">
+        <label>x min<input type="number" id="sxmin" step="any"></label>
+        <label>x max<input type="number" id="sxmax" step="any"></label>
+        <label>y min<input type="number" id="symin" step="any"></label>
+        <label>y max<input type="number" id="symax" step="any"></label>
+      </div>
+      <div class="buttons"><button class="btn" id="fit" type="button">Ajuster</button></div>
+    </section>
+
+    <section class="panel" data-modes="cart">
+      <h2>Points remarquables</h2>
+      <div class="checks">
+        <label><input type="checkbox" id="chk-zeros"> Zéros</label>
+        <label><input type="checkbox" id="chk-extrema"> Extrema</label>
+        <label><input type="checkbox" id="chk-inter"> Intersections vivante / figées</label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Export</h2>
+      <div class="buttons">
+        <button class="btn" id="export-png" type="button">Image PNG</button>
+        <button class="btn" id="export-csv" type="button" data-modes="cart polar">Données CSV</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <details id="help">
+        <summary>Aide-mémoire (syntaxe Python)</summary>
+        <table>
+          <tr><td><code>+ - * /</code></td><td>opérations ; <code>*</code> obligatoire : <code>2*x</code>, pas <code>2x</code></td></tr>
+          <tr><td><code>x**2</code></td><td>puissance (<code>^</code> n'est pas accepté)</td></tr>
+          <tr><td><code>%</code></td><td>modulo</td></tr>
+          <tr><td><code>exp(x)</code></td><td>exponentielle e<sup>x</sup></td></tr>
+          <tr><td><code>log(x)</code></td><td>logarithme népérien ; <code>log10</code>, <code>log2</code></td></tr>
+          <tr><td><code>sqrt(x)</code></td><td>racine carrée</td></tr>
+          <tr><td><code>abs(x)</code></td><td>valeur absolue</td></tr>
+          <tr><td><code>sin cos tan</code></td><td>trigonométrie (radians)</td></tr>
+          <tr><td><code>arcsin arccos arctan</code></td><td>aussi <code>asin acos atan</code></td></tr>
+          <tr><td><code>sinh cosh tanh</code></td><td>hyperboliques</td></tr>
+          <tr><td><code>floor ceil</code></td><td>partie entière inférieure / supérieure</td></tr>
+          <tr><td><code>pi</code>, <code>e</code></td><td>constantes (<code>e</code> ne peut pas être un paramètre)</td></tr>
+          <tr><td><code>np.exp</code>, <code>math.pi</code></td><td>préfixes acceptés et ignorés</td></tr>
+          <tr><td>a, b, k1, omega…</td><td>tout autre nom est un paramètre, partagé entre les onglets</td></tr>
+          <tr><td>variables</td><td>cartésien : <code>x</code> ; polaire : <code>theta</code> ou <code>θ</code> ; 3D : <code>x</code> et <code>y</code></td></tr>
+        </table>
+        <div class="hint">Les points remarquables sont calculés numériquement : une racine double (ex. <code>x**2</code>, qui touche 0 sans changer de signe) n'est pas détectée.</div>
+        <div class="examples-title">Exemples cartésiens</div>
+        <div>
+          <button class="example" type="button" data-expr="a*exp(-b*x)">a*exp(-b*x)</button>
+          <button class="example" type="button" data-expr="a*sin(b*x + c)">a*sin(b*x + c)</button>
+          <button class="example" type="button" data-expr="a*x**2 + b*x + c">a*x**2 + b*x + c</button>
+          <button class="example" type="button" data-expr="a/(1 + exp(-k*(x - x0)))">a/(1 + exp(-k*(x - x0)))</button>
+          <button class="example" type="button" data-expr="a*exp(-(x - m)**2/(2*s**2))">a*exp(-(x - m)**2/(2*s**2))</button>
+          <button class="example" type="button" data-expr="a*log(b*x)">a*log(b*x)</button>
+        </div>
+        <div class="examples-title">Exemples polaires</div>
+        <div>
+          <button class="example" type="button" data-mode="polar" data-expr="a*cos(b*theta)">a*cos(b*theta)</button>
+          <button class="example" type="button" data-mode="polar" data-expr="a + b*cos(theta)">a + b*cos(theta)</button>
+          <button class="example" type="button" data-mode="polar" data-expr="a*theta">a*theta</button>
+          <button class="example" type="button" data-mode="polar" data-expr="exp(sin(theta)) - 2*cos(b*theta) + sin(theta/12)**5">papillon</button>
+        </div>
+        <div class="examples-title">Exemples 3D</div>
+        <div>
+          <button class="example" type="button" data-mode="surf" data-expr="a*sin(x)*cos(b*y)">a*sin(x)*cos(b*y)</button>
+          <button class="example" type="button" data-mode="surf" data-expr="a*exp(-(x**2 + y**2)/b)">a*exp(-(x**2 + y**2)/b)</button>
+          <button class="example" type="button" data-mode="surf" data-expr="a*(x**2 - y**2)/10">a*(x**2 - y**2)/10</button>
+          <button class="example" type="button" data-mode="surf" data-expr="sin(a*sqrt(x**2 + y**2))">sin(a*sqrt(x**2 + y**2))</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel">
+      <h2>Échantillonnage</h2>
+      <div class="sampling">
+        <input type="range" id="n-range" min="100" max="10000" step="100" aria-label="Nombre de points par courbe">
+        <input type="number" id="n-input" min="10" max="20000" step="1" aria-label="Nombre de points par courbe">
+      </div>
+      <div class="hint"><span id="n-label">Points calculés par courbe.</span> Pas : <span id="n-step"></span>. Plus de points : tracé plus fin, calcul plus lent.</div>
+    </section>
+  </div>
+
+  <div class="panel plot-wrap">
+    <div id="plot"></div>
+    <div id="readout" aria-live="off"></div>
+    <div class="hint plot-hint" data-modes="cart">Clic : droite verticale → horizontale · double-clic : figer la droite · clic sur une courbe : épingler le point · Échap : annuler la droite</div>
+  </div>
+</main>
+
+<!-- Cœur logique : pas de DOM, pas de Plotly. -->
+<script>
+(function () {
+  'use strict';
+
+  const FUNCS = {
+    exp: Math.exp, log: Math.log, log10: Math.log10, log2: Math.log2, sqrt: Math.sqrt, abs: Math.abs,
+    sin: Math.sin, cos: Math.cos, tan: Math.tan,
+    arcsin: Math.asin, asin: Math.asin, arccos: Math.acos, acos: Math.acos, arctan: Math.atan, atan: Math.atan,
+    sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, floor: Math.floor, ceil: Math.ceil,
+  };
+  const CONSTS = { pi: Math.PI, e: Math.E };
+  const MODULES = new Set(['np', 'math']);
+
+  class ParseError extends Error {
+    constructor(message, position) { super(message); this.position = position; }
+  }
+
+  function tokenize(src) {
+    const toks = [];
+    let i = 0;
+    while (i < src.length) {
+      const c = src[i];
+      if (/\s/.test(c)) { i++; continue; }
+      const rest = src.slice(i);
+      const num = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(rest);
+      if (num) { toks.push({ t: 'num', v: parseFloat(num[0]), s: num[0], pos: i }); i += num[0].length; continue; }
+      const id = /^[A-Za-z_θ][A-Za-z0-9_]*/.exec(rest);
+      if (id) { toks.push({ t: 'id', v: id[0], pos: i }); i += id[0].length; continue; }
+      if (rest.startsWith('**')) { toks.push({ t: 'op', v: '**', pos: i }); i += 2; continue; }
+      if (c === '^') throw new ParseError('Utilisez ** pour la puissance (^ n\'est pas accepté)', i);
+      if ('+-*/%(),.'.includes(c)) { toks.push({ t: 'op', v: c, pos: i }); i++; continue; }
+      throw new ParseError(`Caractère inattendu : « ${c} »`, i);
+    }
+    toks.push({ t: 'end', v: '', pos: src.length });
+    return toks;
+  }
+
+  /**
+   * Sous-ensemble d'expression Python → { ok, ast, params } | { ok: false, error, position }.
+   * vars : noms des variables, dans l'ordre (index 0, 1) ; « theta|θ » déclare des alias.
+   */
+  function parse(source, vars = ['x']) {
+    const varIndex = new Map();
+    vars.forEach((v, i) => v.split('|').forEach((alias) => varIndex.set(alias, { index: i, name: v.split('|')[0] })));
+    try {
+      const toks = tokenize(String(source));
+      const params = [];
+      let k = 0;
+      const peek = () => toks[k];
+      const next = () => toks[k++];
+      const isOp = (v) => peek().t === 'op' && peek().v === v;
+      const expect = (v, msg) => { if (!isOp(v)) throw new ParseError(msg, peek().pos); k++; };
+
+      if (peek().t === 'end') throw new ParseError('Saisissez une expression en x', 0);
+
+      function expr() {
+        let n = term();
+        while (isOp('+') || isOp('-')) { const op = next().v; n = { type: 'bin', op, l: n, r: term() }; }
+        return n;
+      }
+      function term() {
+        let n = unary();
+        for (;;) {
+          if (isOp('*') || isOp('/') || isOp('%')) { const op = next().v; n = { type: 'bin', op, l: n, r: unary() }; }
+          else if (peek().t === 'num' || peek().t === 'id' || isOp('(')) {
+            throw new ParseError('Multiplication implicite : ajoutez * (ex. 2*x)', peek().pos);
+          } else return n;
+        }
+      }
+      function unary() {
+        if (isOp('-')) { next(); return { type: 'neg', arg: unary() }; }
+        if (isOp('+')) { next(); return unary(); }
+        return power();
+      }
+      function power() {
+        const base = primary();
+        if (isOp('**')) { next(); return { type: 'bin', op: '**', l: base, r: unary() }; }
+        return base;
+      }
+      function primary() {
+        const tok = peek();
+        if (tok.t === 'num') { next(); return { type: 'num', value: tok.v, src: tok.s }; }
+        if (isOp('(')) { next(); const e = expr(); expect(')', 'Parenthèse fermante manquante'); return e; }
+        if (tok.t === 'id') {
+          next();
+          let name = tok.v;
+          if (MODULES.has(name) && isOp('.')) {
+            next();
+            const t2 = peek();
+            if (t2.t !== 'id') throw new ParseError(`Nom attendu après « ${name}. »`, t2.pos);
+            next();
+            if (!(t2.v in FUNCS) && !(t2.v in CONSTS)) throw new ParseError(`Inconnu : ${name}.${t2.v}`, t2.pos);
+            name = t2.v;
+          }
+          if (isOp('(')) {
+            if (!(name in FUNCS)) {
+              throw new ParseError(`Fonction inconnue : ${name} (pour multiplier, écrivez ${name}*(…))`, tok.pos);
+            }
+            next();
+            if (isOp(')')) throw new ParseError(`${name}() attend un argument`, peek().pos);
+            const arg = expr();
+            if (isOp(',')) throw new ParseError(`${name}() n'accepte qu'un seul argument`, peek().pos);
+            expect(')', 'Parenthèse fermante manquante');
+            return { type: 'call', name, arg };
+          }
+          if (name in FUNCS) throw new ParseError(`${name} est une fonction : écrivez ${name}(…)`, tok.pos);
+          if (name in CONSTS) return { type: 'const', name };
+          if (varIndex.has(name)) return { type: 'var', ...varIndex.get(name) };
+          if (!params.includes(name)) params.push(name);
+          return { type: 'param', name };
+        }
+        if (tok.t === 'end') throw new ParseError('Expression incomplète', tok.pos);
+        throw new ParseError(`« ${tok.v} » inattendu`, tok.pos);
+      }
+
+      const ast = expr();
+      if (peek().t !== 'end') {
+        throw new ParseError(isOp(')') ? 'Parenthèse fermante en trop' : `« ${peek().v} » inattendu`, peek().pos);
+      }
+      return { ok: true, ast, params };
+    } catch (e) {
+      if (e instanceof ParseError) return { ok: false, error: e.message, position: e.position };
+      throw e;
+    }
+  }
+
+  /** AST → (v0, paramValues, v1) → number (NaN hors domaine). v0 = x ou θ, v1 = y (3D). */
+  function compile(ast) {
+    function c(n) {
+      switch (n.type) {
+        case 'num': { const v = n.value; return () => v; }
+        case 'var': return n.index === 1 ? (x, p, y) => y : (x) => x;
+        case 'const': { const v = CONSTS[n.name]; return () => v; }
+        case 'param': { const name = n.name; return (x, p) => (typeof p[name] === 'number' ? p[name] : NaN); }
+        case 'neg': { const a = c(n.arg); return (x, p, y) => -a(x, p, y); }
+        case 'call': { const f = FUNCS[n.name]; const a = c(n.arg); return (x, p, y) => f(a(x, p, y)); }
+        case 'bin': {
+          const l = c(n.l), r = c(n.r);
+          switch (n.op) {
+            case '+': return (x, p, y) => l(x, p, y) + r(x, p, y);
+            case '-': return (x, p, y) => l(x, p, y) - r(x, p, y);
+            case '*': return (x, p, y) => l(x, p, y) * r(x, p, y);
+            case '/': return (x, p, y) => l(x, p, y) / r(x, p, y);
+            case '%': return (x, p, y) => { const a = l(x, p, y), b = r(x, p, y); return b === 0 ? NaN : a - b * Math.floor(a / b); };
+            case '**': return (x, p, y) => Math.pow(l(x, p, y), r(x, p, y));
+          }
+        }
+      }
+      throw new Error('Nœud inconnu : ' + n.type);
+    }
+    const f = c(ast);
+    return (x, params, y) => { const v = f(x, params || {}, y); return typeof v === 'number' ? v : NaN; };
+  }
+
+  function quantile(sorted, q) {
+    if (!sorted.length) return NaN;
+    const i = Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))));
+    return sorted[i];
+  }
+
+  /** Bornes y « robustes » des valeurs finies : min/max, ou centiles 1–99 si quelques valeurs explosent. */
+  function robustBounds(ys) {
+    const v = ys.filter((y) => y !== null && Number.isFinite(y)).sort((a, b) => a - b);
+    if (!v.length) return null;
+    const min = v[0], max = v[v.length - 1];
+    const p1 = quantile(v, 0.01), p99 = quantile(v, 0.99);
+    if (p99 - p1 > 0 && max - min > 5 * (p99 - p1)) return [p1, p99];
+    return [min, max];
+  }
+
+  /** Échantillonne fn sur [xmin, xmax] ; null = trou (non défini, infini, ou coupure d'asymptote). */
+  function sample(fn, params, xmin, xmax, n = 1000, yspan) {
+    const xs = new Array(n), ys = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = n === 1 ? xmin : xmin + ((xmax - xmin) * i) / (n - 1);
+      xs[i] = x;
+      const y = fn(x, params);
+      ys[i] = Number.isFinite(y) ? y : null;
+    }
+    let span = yspan;
+    if (!(span > 0)) { const b = robustBounds(ys); span = b ? b[1] - b[0] : 0; }
+    if (span > 0) {
+      for (let i = 0; i < n - 1; i++) {
+        const a = ys[i], b = ys[i + 1];
+        if (a === null || b === null || a * b >= 0 || Math.abs(b - a) <= span) continue;
+        // Saut de signe plus grand que la fenêtre : continu si le milieu est entre les deux.
+        const m = fn((xs[i] + xs[i + 1]) / 2, params);
+        if (Number.isFinite(m) && m >= Math.min(a, b) && m <= Math.max(a, b)) continue;
+        if (Math.abs(a) > Math.abs(b)) ys[i] = null; else ys[i + 1] = null;
+      }
+    }
+    return { xs, ys };
+  }
+
+  function bisectZero(f, lo, hi, flo) {
+    for (let it = 0; it < 100; it++) {
+      const mid = (lo + hi) / 2;
+      const fm = f(mid);
+      if (!Number.isFinite(fm)) return null;
+      if (fm === 0) return mid;
+      if (flo * fm < 0) hi = mid; else { lo = mid; flo = fm; }
+      if (hi - lo <= 1e-15 * Math.max(1, Math.abs(lo))) break;
+    }
+    return (lo + hi) / 2;
+  }
+
+  function goldenExtremum(f, lo, hi, isMax) {
+    const g = (Math.sqrt(5) - 1) / 2;
+    const h = isMax ? (x) => -f(x) : f;
+    let a = lo, b = hi;
+    let c = b - g * (b - a), d = a + g * (b - a);
+    let fc = h(c), fd = h(d);
+    for (let it = 0; it < 100 && b - a > 1e-12 * Math.max(1, Math.abs(a)); it++) {
+      if (fc < fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = h(c); }
+      else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = h(d); }
+    }
+    return (a + b) / 2;
+  }
+
+  /** Points remarquables d'un échantillon : kind = 'zeros' | 'extrema' ; f = x → y sert à affiner. */
+  function remarkablePoints(s, kind, f) {
+    const { xs, ys } = s;
+    const n = xs.length;
+    const out = [];
+    if (kind === 'zeros') {
+      for (let i = 0; i < n; i++) {
+        const a = ys[i];
+        if (a === null) continue;
+        if (a === 0) { out.push({ x: xs[i], y: 0 }); continue; }
+        const b = i + 1 < n ? ys[i + 1] : null;
+        if (b === null || b === 0 || a * b > 0) continue;
+        const r = f ? bisectZero(f, xs[i], xs[i + 1], a) : xs[i] - (a * (xs[i + 1] - xs[i])) / (b - a);
+        if (r === null) continue;
+        const fr = f ? f(r) : 0;
+        // Un saut (floor, discontinuité) change de signe sans s'annuler : on l'écarte.
+        if (!Number.isFinite(fr) || Math.abs(fr) > 1e-6 * Math.max(1, Math.abs(a), Math.abs(b))) continue;
+        out.push({ x: r, y: 0 });
+      }
+      // Fonction nulle sur un intervalle : pas de liste de « zéros » significative.
+      return out.length > n / 10 ? [] : out;
+    }
+    if (kind === 'extrema') {
+      for (let i = 1; i < n - 1; i++) {
+        const a = ys[i - 1], b = ys[i];
+        if (a === null || b === null || ys[i + 1] === null) continue;
+        const d1 = b - a;
+        if (d1 === 0) continue;
+        // Palier (échantillons égaux, ex. symétriques autour de l'extremum) : on regarde au-delà.
+        let j = i;
+        while (j < n - 1 && ys[j + 1] !== null && ys[j + 1] === ys[j]) j++;
+        if (j >= n - 1 || ys[j + 1] === null) continue;
+        const d2 = ys[j + 1] - ys[j];
+        let isMax;
+        if (d1 > 0 && d2 < 0) isMax = true;
+        else if (d1 < 0 && d2 > 0) isMax = false;
+        else continue;
+        const x = f ? goldenExtremum(f, xs[i - 1], xs[j + 1], isMax) : (xs[i] + xs[j]) / 2;
+        const y = f ? f(x) : b;
+        i = j;
+        if (!Number.isFinite(y)) continue;
+        out.push({ x, y, kind: isMax ? 'max' : 'min' });
+      }
+      return out;
+    }
+    throw new Error('Type de point inconnu : ' + kind);
+  }
+
+  /** Intersections de deux courbes x → y sur [xmin, xmax]. */
+  function intersections(fA, fB, xmin, xmax, n = 1000) {
+    const d = (x) => fA(x) - fB(x);
+    const s = sample((x) => d(x), {}, xmin, xmax, n);
+    const finite = s.ys.filter((y) => y !== null);
+    if (finite.length && finite.every((y) => Math.abs(y) < 1e-12)) return []; // courbes confondues
+    return remarkablePoints(s, 'zeros', d).map((p) => ({ x: p.x, y: fA(p.x) }));
+  }
+
+  function csvNumber(v) {
+    if (v === null || v === undefined || !Number.isFinite(v)) return '';
+    return String(Number(v.toPrecision(12))).replace('.', ',');
+  }
+
+  /** CSV « Excel FR » : séparateur ;, virgule décimale, cellule vide pour null. */
+  function toCsv(data, equation, { xName = 'x', lhs = 'y' } = {}) {
+    const { xs, series } = data;
+    const lines = [`# ${lhs} = ${equation}`, [xName, ...series.map((s) => s.name)].join(';')];
+    for (let i = 0; i < xs.length; i++) {
+      lines.push([csvNumber(xs[i]), ...series.map((s) => csvNumber(s.ys[i]))].join(';'));
+    }
+    return lines.join('\r\n') + '\r\n';
+  }
+
+  function encodeState(state) {
+    return 's=' + encodeURIComponent(JSON.stringify(state));
+  }
+  function decodeState(str) {
+    try {
+      const s = String(str || '').replace(/^#/, '');
+      if (!s.startsWith('s=')) return null;
+      const o = JSON.parse(decodeURIComponent(s.slice(2)));
+      return o && typeof o === 'object' && !Array.isArray(o) ? o : null;
+    } catch { return null; }
+  }
+
+  window.Courbes = {
+    FUNCS: Object.keys(FUNCS), CONSTS: Object.keys(CONSTS),
+    parse, compile, sample, robustBounds, remarkablePoints, intersections, toCsv, encodeState, decodeState,
+    ready: false,
+  };
+})();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@3.0.1/plotly.min.js"></script>
+
+<!-- Interface -->
+<script>
+(function () {
+  'use strict';
+  const C = window.Courbes;
+  const $ = (id) => document.getElementById(id);
+
+  const DEFAULT_EXPR = 'a*sin(b*x + c)';
+  // Trois modes de visualisation : chacun a son équation et ses courbes figées ; paramètres et styles sont partagés.
+  const MODES = {
+    cart: { lhs: 'y', vars: ['x'], defaultExpr: DEFAULT_EXPR },
+    polar: { lhs: 'r', vars: ['theta|θ'], defaultExpr: 'a*cos(b*theta)' },
+    surf: { lhs: 'z', vars: ['x', 'y'], defaultExpr: 'a*sin(x)*cos(b*y)' },
+  };
+  const GRID_DEFAULT = 60, GRID_MIN = 10, GRID_MAX = 200;
+  const PARAM_DEFAULT = { value: 1, min: -10, max: 10, step: 0.1 };
+  const MAX_SNAPSHOTS = 8;
+  const SNAPSHOT_COLORS = ['#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#bcbd22', '#17becf'];
+  const DASHES = { solid: 'Plein', dash: 'Tirets', dot: 'Pointillés', dashdot: 'Tiret-point', longdash: 'Tirets longs' };
+  const DEFAULT_STYLES = { live: { color: '#1f77b4', dash: 'solid' } };
+  const N_DEFAULT = 1000, N_MIN = 10, N_MAX = 20000;
+  const LINE_COLOR = '#d4a017';
+  const MAX_PINS = 30;
+
+  const state = {
+    mode: 'cart',
+    eq: {
+      cart: { expr: DEFAULT_EXPR, snapshots: [] },
+      polar: { expr: MODES.polar.defaultExpr, snapshots: [], tmin: 0, tmax: 2 * Math.PI, rmax: null },
+      surf: { expr: MODES.surf.defaultExpr, snapshots: [], xmin: -5, xmax: 5, ymin: -5, ymax: 5, zmin: null, zmax: null, grid: GRID_DEFAULT },
+    },
+    values: {},
+    ranges: {},
+    studied: null,
+    view: { xmin: -10, xmax: 10, ymin: null, ymax: null },
+    show: { zeros: false, extrema: false, inter: false },
+    styles: JSON.parse(JSON.stringify(DEFAULT_STYLES)),
+    n: N_DEFAULT,
+    lines: [], // droites figées : { orient: 'v' | 'h', value, color, dash }
+    pins: [],  // points épinglés : { x, y, text, color, ax, ay }
+  };
+  // state.expr et state.snapshots désignent ceux de l'onglet actif.
+  Object.defineProperties(state, {
+    expr: { get: () => state.eq[state.mode].expr, set: (v) => { state.eq[state.mode].expr = v; } },
+    snapshots: { get: () => state.eq[state.mode].snapshots, set: (v) => { state.eq[state.mode].snapshots = v; } },
+  });
+  let guide = null; // droite qui suit la souris : { orient: 'v' | 'h', x, y }
+  let parsed = null; // { ast, params, fn } de l'onglet actif
+  const parsedBy = {}; // idem, par onglet
+  // Instantané : { expr, values, label, color, dash } — totalement figé (équation et toutes les valeurs).
+  const fnCache = new Map();
+  function fnFor(expr, mode = state.mode) {
+    const pm = parsedBy[mode];
+    if (pm && expr.trim() === state.eq[mode].expr.trim()) return pm.fn;
+    const key = mode + '|' + expr;
+    if (!fnCache.has(key)) { const r = C.parse(expr, MODES[mode].vars); fnCache.set(key, r.ok ? C.compile(r.ast) : null); }
+    return fnCache.get(key);
+  }
+  const lhs = () => MODES[state.mode].lhs;
+  const snapLabel = (s) => (s.expr.trim() !== state.expr.trim() ? `${s.expr.trim()} : ` : '') + s.label;
+  const isStyle = (s) => s && /^#[0-9a-fA-F]{6}$/.test(s.color) && s.dash in DASHES;
+
+  const fmt = (v) => (v === null || v === undefined || !Number.isFinite(v) ? 'indéfini' : String(Number(v.toPrecision(6))).replace('.', ','));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---------- Équation ----------
+
+  function applyExpr(text, { initial = false } = {}) {
+    const res = C.parse(text, MODES[state.mode].vars);
+    const input = $('expr');
+    if (!res.ok) {
+      $('error').textContent = res.error + (res.position !== undefined ? ` (colonne ${res.position + 1})` : '');
+      input.classList.add('invalid');
+      return false;
+    }
+    $('error').textContent = '';
+    input.classList.remove('invalid');
+    const changed = text.trim() !== state.expr.trim();
+    state.expr = text;
+    parsed = { ast: res.ast, params: res.params, fn: C.compile(res.ast) };
+    parsedBy[state.mode] = parsed;
+
+    // Paramètres partagés : on garde ceux de toutes les équations des onglets.
+    const all = new Set(Object.values(parsedBy).flatMap((q) => q.params));
+    const values = {}, ranges = {};
+    for (const p of all) {
+      values[p] = typeof state.values[p] === 'number' ? state.values[p] : PARAM_DEFAULT.value;
+      const r = state.ranges[p];
+      ranges[p] = r && typeof r.min === 'number' ? r : { min: PARAM_DEFAULT.min, max: PARAM_DEFAULT.max, step: PARAM_DEFAULT.step };
+    }
+    state.values = values;
+    state.ranges = ranges;
+    if (state.studied && !all.has(state.studied)) state.studied = null;
+
+    renderPreview();
+    renderParams();
+    if ((changed && !initial) || needsFit()) fitView();
+    redraw();
+    return true;
+  }
+
+  function renderNode(n) {
+    const wrap = (r, need) => (r.p < need ? `(${r.h})` : r.h);
+    switch (n.type) {
+      case 'num': return { h: esc(n.src), p: 5 };
+      case 'var': return { h: n.name === 'theta' ? '<i>θ</i>' : `<i>${n.name}</i>`, p: 5 };
+      case 'const': return { h: n.name === 'pi' ? 'π' : '<i>e</i>', p: 5 };
+      case 'param':
+        return { h: `<button type="button" class="param${n.name === state.studied ? ' studied' : ''}" data-param="${esc(n.name)}" title="Étudier ${esc(n.name)}">${esc(n.name)}</button>`, p: 5 };
+      case 'neg': return { h: '−' + wrap(renderNode(n.arg), 3), p: 3 };
+      case 'call': {
+        const a = renderNode(n.arg).h;
+        if (n.name === 'exp') return { h: `<i>e</i><sup>${a}</sup>`, p: 4 };
+        if (n.name === 'abs') return { h: `|${a}|`, p: 5 };
+        if (n.name === 'sqrt') return { h: `√(${a})`, p: 5 };
+        return { h: `${n.name}(${a})`, p: 5 };
+      }
+      case 'bin': {
+        const l = renderNode(n.l), r = renderNode(n.r);
+        if (n.op === '**') return { h: `${l.p <= 4 ? `(${l.h})` : l.h}<sup>${r.h}</sup>`, p: 4 };
+        const prec = n.op === '+' || n.op === '-' ? 1 : 2;
+        const strictRight = n.op === '-' || n.op === '/' || n.op === '%';
+        const sym = { '+': ' + ', '-': ' − ', '*': ' · ', '/': ' / ', '%': ' mod ' }[n.op];
+        const rh = strictRight ? (r.p <= prec ? `(${r.h})` : r.h) : wrap(r, prec);
+        return { h: wrap(l, prec) + sym + rh, p: prec };
+      }
+    }
+    return { h: '?', p: 5 };
+  }
+
+  function renderPreview() {
+    $('preview').innerHTML = `<i>${lhs()}</i> = ` + renderNode(parsed.ast).h;
+    const hint = $('study-hint');
+    if (!parsed.params.length) hint.textContent = 'Aucun paramètre : ajoutez une lettre (ex. a*x) pour pouvoir la faire varier.';
+    else if (!state.studied || !parsed.params.includes(state.studied)) hint.textContent = 'Cliquez sur un paramètre de l\'équation pour l\'étudier.';
+    else hint.textContent = `Paramètre étudié : ${state.studied}. Cliquez sur un autre paramètre pour changer.`;
+  }
+
+  // ---------- Paramètres ----------
+
+  function renderParams() {
+    const box = $('params');
+    box.innerHTML = '';
+    for (const p of parsed.params) {
+      if (p === state.studied) {
+        const r = state.ranges[p];
+        const div = document.createElement('div');
+        div.className = 'study';
+        div.innerHTML = `
+          <div class="top">
+            <label for="slider-${p}">${esc(p)}</label>
+            <input type="range" id="slider-${p}" min="${r.min}" max="${r.max}" step="${r.step}" value="${state.values[p]}">
+            <input type="number" id="value-${p}" step="any" value="${state.values[p]}" aria-label="Valeur de ${esc(p)}">
+          </div>
+          <div class="bounds">
+            <label>min<input type="number" step="any" id="min-${p}" value="${r.min}"></label>
+            <label>max<input type="number" step="any" id="max-${p}" value="${r.max}"></label>
+            <label>pas<input type="number" step="any" id="step-${p}" value="${r.step}"></label>
+          </div>`;
+        box.appendChild(div);
+        const slider = div.querySelector(`#slider-${p}`);
+        const num = div.querySelector(`#value-${p}`);
+        slider.addEventListener('input', () => {
+          state.values[p] = parseFloat(slider.value);
+          num.value = slider.value;
+          scheduleRedraw();
+        });
+        num.addEventListener('input', () => {
+          const v = parseFloat(num.value);
+          if (!Number.isFinite(v)) return;
+          state.values[p] = v;
+          if (v < r.min) { r.min = v; div.querySelector(`#min-${p}`).value = v; slider.min = v; }
+          if (v > r.max) { r.max = v; div.querySelector(`#max-${p}`).value = v; slider.max = v; }
+          slider.value = v;
+          scheduleRedraw();
+        });
+        for (const key of ['min', 'max', 'step']) {
+          const inp = div.querySelector(`#${key}-${p}`);
+          inp.addEventListener('change', () => {
+            const v = parseFloat(inp.value);
+            if (!Number.isFinite(v) || (key === 'step' && v <= 0)) { inp.value = r[key]; return; }
+            r[key] = v;
+            slider[key] = v;
+            slider.value = state.values[p];
+            scheduleUrl();
+          });
+        }
+      } else {
+        const row = document.createElement('div');
+        row.className = 'param-row';
+        row.innerHTML = `<label for="value-${p}">${esc(p)}</label><input type="number" id="value-${p}" step="any" value="${state.values[p]}">`;
+        box.appendChild(row);
+        const num = row.querySelector('input');
+        num.addEventListener('input', () => {
+          const v = parseFloat(num.value);
+          if (!Number.isFinite(v)) return;
+          state.values[p] = v;
+          scheduleRedraw();
+        });
+      }
+    }
+    renderCurves();
+  }
+
+  function selectStudy(p) {
+    if (!parsed.params.includes(p) || p === state.studied) return;
+    state.studied = p;
+    renderPreview();
+    renderParams();
+    redraw();
+  }
+
+  // ---------- Liste des courbes (style, instantanés) ----------
+
+  const studiedHere = () => !!state.studied && !!parsed && parsed.params.includes(state.studied);
+  const liveLabel = () => (studiedHere() ? `vivante (${state.studied} = ${fmt(state.values[state.studied])})` : state.mode === 'surf' ? 'surface' : 'courbe');
+
+  function styleOf(li) {
+    return li.dataset.key === 'snap' ? state.snapshots[Number(li.dataset.index)] : state.styles[li.dataset.key];
+  }
+
+  function renderCurves() {
+    const ul = $('curves');
+    ul.innerHTML = '';
+    const rows = [];
+    rows.push({ key: 'live', expr: state.expr.trim(), label: liveLabel(), style: state.styles.live });
+    state.snapshots.forEach((s, i) => rows.push({ key: 'snap', index: i, expr: s.expr.trim(), label: s.label, style: s }));
+    for (const r of rows) {
+      const li = document.createElement('li');
+      li.className = r.key;
+      li.dataset.key = r.key;
+      if (r.key === 'snap') li.dataset.index = r.index;
+      const opts = Object.entries(DASHES).map(([v, t]) => `<option value="${v}"${v === r.style.dash ? ' selected' : ''}>${t}</option>`).join('');
+      li.innerHTML = `<input type="color" value="${r.style.color}" aria-label="Couleur">`
+        + `<select aria-label="Type de trait">${opts}</select>`
+        + `<span class="label" title="${esc(`${lhs()} = ${r.expr} — ${r.label}`)}"><code class="eq">${lhs()} = ${esc(r.expr)}</code><span class="vals">${esc(r.label)}</span></span>`
+        + (r.key === 'snap' ? '<button type="button" class="remove" aria-label="Supprimer">✕</button>' : '');
+      ul.appendChild(li);
+    }
+    $('freeze').disabled = state.snapshots.length >= MAX_SNAPSHOTS;
+    $('clear-snaps').disabled = !state.snapshots.length;
+  }
+
+  function updateCurveLabels() {
+    const li = document.querySelector('#curves li.live');
+    if (!li) return;
+    li.querySelector('.eq').textContent = `${lhs()} = ${state.expr.trim()}`;
+    li.querySelector('.vals').textContent = liveLabel();
+    li.querySelector('.label').title = `${lhs()} = ${state.expr.trim()} — ${liveLabel()}`;
+  }
+
+  function freeze() {
+    if (!parsed || state.snapshots.length >= MAX_SNAPSHOTS) return;
+    const values = { ...state.values };
+    const keys = state.studied && parsed.params.includes(state.studied) ? [state.studied] : parsed.params;
+    const label = keys.length ? keys.map((k) => `${k} = ${fmt(values[k])}`).join(' ; ') : lhs();
+    const used = new Set(state.snapshots.map((s) => s.color.toLowerCase()));
+    const color = SNAPSHOT_COLORS.find((c) => !used.has(c)) || SNAPSHOT_COLORS[0];
+    state.snapshots.push({ expr: state.expr.trim(), values, label, color, dash: 'solid' });
+    renderCurves();
+    redraw();
+  }
+
+  // ---------- Fenêtre ----------
+
+  function needsFit() {
+    if (state.mode === 'polar') return state.eq.polar.rmax === null;
+    if (state.mode === 'surf') return state.eq.surf.zmin === null || state.eq.surf.zmax === null;
+    return state.view.ymin === null || state.view.ymax === null;
+  }
+
+  /** Bornes robustes + 10 % de marge ; [-1, 1] si rien de fini. */
+  function padded(values) {
+    const b = C.robustBounds(values);
+    let lo = -1, hi = 1;
+    if (b) {
+      [lo, hi] = b;
+      if (hi - lo < 1e-12) { lo -= 1; hi += 1; }
+      const m = (hi - lo) * 0.1;
+      lo -= m; hi += m;
+    }
+    return [lo, hi];
+  }
+
+  function fitView() {
+    if (state.mode === 'polar') {
+      const P = state.eq.polar;
+      const s = C.sample(parsed.fn, state.values, P.tmin, P.tmax, state.n);
+      const [lo, hi] = padded(s.ys.map((r) => (r === null ? null : Math.abs(r))).concat([0]));
+      P.rmax = Math.max(Math.abs(lo), Math.abs(hi));
+      return;
+    }
+    if (state.mode === 'surf') {
+      const S = state.eq.surf;
+      const [lo, hi] = padded(surfaceGrid(parsed.fn, state.values).z.flat());
+      S.zmin = lo; S.zmax = hi;
+      return;
+    }
+    fitY();
+  }
+
+  function fitY() {
+    const s = C.sample(parsed.fn, state.values, state.view.xmin, state.view.xmax, state.n);
+    const b = C.robustBounds(s.ys);
+    let lo = -1, hi = 1;
+    if (b) {
+      [lo, hi] = b;
+      if (hi - lo < 1e-12) { lo -= 1; hi += 1; }
+      const m = (hi - lo) * 0.1;
+      lo -= m; hi += m;
+    }
+    state.view.ymin = lo;
+    state.view.ymax = hi;
+  }
+
+  function syncWindowInputs() {
+    const r = (v) => Number(v.toPrecision(6));
+    const P = state.eq.polar, S = state.eq.surf;
+    if (document.activeElement !== $('tmin')) $('tmin').value = r(P.tmin);
+    if (document.activeElement !== $('tmax')) $('tmax').value = r(P.tmax);
+    $('sxmin').value = r(S.xmin); $('sxmax').value = r(S.xmax);
+    $('symin').value = r(S.ymin); $('symax').value = r(S.ymax);
+    if (state.view.ymin === null) return;
+    $('xmin').value = r(state.view.xmin);
+    $('xmax').value = r(state.view.xmax);
+    $('ymin').value = r(state.view.ymin);
+    $('ymax').value = r(state.view.ymax);
+  }
+
+  // ---------- Tracé ----------
+
+  function currentSeries(xmin, xmax) {
+    const fn = parsed.fn;
+    const yspan = state.view.ymax - state.view.ymin;
+    const mk = (values, f = fn) => C.sample(f, values, xmin, xmax, state.n, yspan);
+    const out = [];
+    if (!state.studied) {
+      const s = mk(state.values);
+      out.push({ id: 'curve', name: 'y', label: 'courbe', style: state.styles.live, xs: s.xs, ys: s.ys, values: state.values });
+    } else {
+      const l = mk(state.values);
+      out.push({ id: 'live', name: 'vivante', label: liveLabel(), style: state.styles.live, xs: l.xs, ys: l.ys, values: { ...state.values } });
+    }
+    for (const snap of state.snapshots) {
+      const f = fnFor(snap.expr);
+      if (!f) continue;
+      const s = mk(snap.values, f);
+      out.push({ id: 'snap', name: snapLabel(snap), label: snapLabel(snap), style: snap, xs: s.xs, ys: s.ys, values: snap.values });
+    }
+    return out;
+  }
+
+  function pointsTraces(series) {
+    const traces = [];
+    const main = series.find((s) => s.id === 'live' || s.id === 'curve');
+    const f = (x) => parsed.fn(x, main.values);
+    const label = (pts) => pts.map((q) => `(${fmt(q.x)} ; ${fmt(q.y)})`);
+    const mk = (id, name, pts, symbol, color) => ({
+      meta: id, name, type: 'scatter', mode: 'markers+text', x: pts.map((q) => q.x), y: pts.map((q) => q.y),
+      text: label(pts), textposition: 'top center', textfont: { size: 11, color },
+      marker: { symbol, size: 9, color, line: { color: themeColors().bg, width: 1 } },
+      hovertemplate: '%{text}<extra>' + name + '</extra>',
+    });
+    if (state.show.zeros) traces.push(mk('zeros', 'zéros', C.remarkablePoints(main, 'zeros', f), 'circle', themeColors().markZero));
+    if (state.show.extrema) traces.push(mk('extrema', 'extrema', C.remarkablePoints(main, 'extrema', f), 'diamond', themeColors().markExt));
+    if (state.show.inter) {
+      const pts = [];
+      for (const snap of state.snapshots) {
+        const g = fnFor(snap.expr);
+        if (g) pts.push(...C.intersections(f, (x) => g(x, snap.values), state.view.xmin, state.view.xmax, state.n));
+      }
+      traces.push(mk('inter', 'intersections', pts, 'x', themeColors().markInter));
+    }
+    return traces;
+  }
+
+  // ---------- Thème ----------
+
+  function themeColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const v = (n) => cs.getPropertyValue(n).trim();
+    return { bg: v('--panel'), text: v('--text'), grid: v('--grid'), zero: v('--zero'),
+      markZero: v('--mark-zero'), markExt: v('--mark-ext'), markInter: v('--mark-inter') };
+  }
+  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const currentTheme = () => document.documentElement.dataset.theme || (darkQuery.matches ? 'dark' : 'light');
+  function renderThemeButton() {
+    const dark = currentTheme() === 'dark';
+    $('theme-toggle').textContent = dark ? '☀︎ Mode clair' : '☾ Mode sombre';
+    $('theme-toggle').setAttribute('aria-pressed', String(dark));
+  }
+  function toggleTheme() {
+    const t = currentTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('courbes-theme', t); } catch {}
+    renderThemeButton();
+    redraw();
+  }
+
+  let suppressRelayout = false;
+  let plotReady = false;
+
+  function redraw() {
+    if (!parsed) return;
+    syncWindowInputs();
+    renderSamplingStep();
+    updateCurveLabels();
+    scheduleUrl();
+    if (!window.Plotly) return;
+    if (state.mode === 'polar') return drawPolar();
+    if (state.mode === 'surf') return drawSurface();
+    const series = currentSeries(state.view.xmin, state.view.xmax);
+    const traces = [];
+    for (const s of series) {
+      const width = { snap: 1.8, live: 3, curve: 2.5 }[s.id];
+      const line = { color: s.style.color, dash: s.style.dash, width };
+      traces.push({ meta: s.id, name: s.label || s.name, type: 'scatter', mode: 'lines', x: s.xs, y: s.ys, line, connectgaps: false, hoverinfo: 'skip' });
+    }
+    traces.push(...pointsTraces(series));
+    const tc = themeColors();
+    if (state.pins.length) {
+      traces.push({ meta: 'pins', name: 'points épinglés', type: 'scatter', mode: 'markers', showlegend: false, hoverinfo: 'skip',
+        x: state.pins.map((p) => p.x), y: state.pins.map((p) => p.y),
+        marker: { size: 9, color: state.pins.map((p) => p.color), line: { color: tc.bg, width: 1.5 } } });
+    }
+    const layout = {
+      margin: { l: 55, r: 15, t: 15, b: 40 },
+      xaxis: { range: [state.view.xmin, state.view.xmax], zeroline: true, zerolinecolor: tc.zero, gridcolor: tc.grid, linecolor: tc.grid },
+      yaxis: { range: [state.view.ymin, state.view.ymax], zeroline: true, zerolinecolor: tc.zero, gridcolor: tc.grid, linecolor: tc.grid },
+      hovermode: 'closest', dragmode: 'pan', showlegend: true,
+      legend: { orientation: 'h', x: 0, y: -0.12 },
+      paper_bgcolor: tc.bg, plot_bgcolor: tc.bg, font: { color: tc.text },
+      shapes: buildShapes(),
+      annotations: buildAnnotations(),
+    };
+    const gd = $('plot');
+    react(traces, layout);
+    if (!plotReady) {
+      plotReady = true;
+      gd.on('plotly_relayout', (ev) => {
+        if (suppressRelayout || state.mode !== 'cart') return;
+        // Déplacement à la souris de l'étiquette d'un point épinglé.
+        let moved = false;
+        for (const [k, v] of Object.entries(ev || {})) {
+          const m = /^annotations\[(\d+)\]\.(ax|ay)$/.exec(k);
+          if (m && state.pins[Number(m[1])]) { state.pins[Number(m[1])][m[2]] = v; moved = true; }
+        }
+        if (moved) scheduleUrl();
+        const fl = gd._fullLayout;
+        const [x0, x1] = fl.xaxis.range, [y0, y1] = fl.yaxis.range;
+        if (x0 === state.view.xmin && x1 === state.view.xmax && y0 === state.view.ymin && y1 === state.view.ymax) return;
+        state.view = { xmin: x0, xmax: x1, ymin: y0, ymax: y1 };
+        redraw();
+      });
+    }
+  }
+
+  function plotConfig() {
+    return { responsive: true, doubleClick: false, scrollZoom: true, displaylogo: false, locale: 'fr',
+      edits: { annotationTail: state.mode === 'cart' },
+      modeBarButtonsToRemove: ['autoScale2d', 'resetScale2d', 'select2d', 'lasso2d'] };
+  }
+
+  function react(traces, layout) {
+    suppressRelayout = true;
+    return Promise.resolve(Plotly.react($('plot'), traces, layout, plotConfig())).finally(() => { suppressRelayout = false; });
+  }
+
+  // ---------- Polaire : r = f(θ) ----------
+
+  function polarSeries() {
+    const P = state.eq.polar;
+    const out = [];
+    const mk = (id, label, style, fn, values) => {
+      const s = C.sample(fn, values, P.tmin, P.tmax, state.n, 2 * (P.rmax || 1));
+      const r = [], theta = [], custom = [];
+      for (let i = 0; i < s.xs.length; i++) {
+        const v = s.ys[i], t = s.xs[i];
+        if (v === null) { r.push(null); theta.push(null); custom.push([t, null]); continue; }
+        // Convention mathématique : r < 0 est tracé à l'opposé.
+        r.push(Math.abs(v)); theta.push(v < 0 ? t + Math.PI : t); custom.push([t, v]);
+      }
+      out.push({ id, label, style, r, theta, custom, ts: s.xs, rs: s.ys });
+    };
+    mk(studiedHere() ? 'live' : 'curve', liveLabel(), state.styles.live, parsed.fn, state.values);
+    for (const snap of P.snapshots) {
+      const f = fnFor(snap.expr, 'polar');
+      if (f) mk('snap', snapLabel(snap), snap, f, snap.values);
+    }
+    return out;
+  }
+
+  function drawPolar() {
+    const P = state.eq.polar;
+    const tc = themeColors();
+    const traces = polarSeries().map((s) => ({
+      meta: s.id, name: s.label, type: 'scatterpolar', mode: 'lines', r: s.r, theta: s.theta, thetaunit: 'radians',
+      line: { color: s.style.color, dash: s.style.dash, width: { snap: 1.8, live: 3, curve: 2.5 }[s.id] }, connectgaps: false,
+      customdata: s.custom, hovertemplate: 'θ = %{customdata[0]:.4g} rad<br>r = %{customdata[1]:.4g}<extra>%{fullData.name}</extra>',
+    }));
+    const axis = { gridcolor: tc.grid, linecolor: tc.zero, tickfont: { color: tc.text } };
+    react(traces, {
+      margin: { l: 30, r: 30, t: 30, b: 30 }, showlegend: true, legend: { orientation: 'h', x: 0, y: -0.06 },
+      paper_bgcolor: tc.bg, font: { color: tc.text }, hovermode: 'closest',
+      polar: { bgcolor: tc.bg, radialaxis: { ...axis, range: [0, P.rmax], angle: 0 },
+        angularaxis: { ...axis, direction: 'counterclockwise', rotation: 0, thetaunit: 'radians' } },
+    });
+  }
+
+  // ---------- 3D : z = f(x, y) ----------
+
+  function surfaceGrid(fn, values) {
+    const S = state.eq.surf, g = S.grid;
+    const xs = Array.from({ length: g }, (_, i) => S.xmin + ((S.xmax - S.xmin) * i) / (g - 1));
+    const ys = Array.from({ length: g }, (_, i) => S.ymin + ((S.ymax - S.ymin) * i) / (g - 1));
+    const z = ys.map((y) => xs.map((x) => { const v = fn(x, values, y); return Number.isFinite(v) ? v : null; }));
+    return { xs, ys, z };
+  }
+
+  function shade(hex, t) {
+    const n = parseInt(hex.slice(1), 16);
+    const target = t < 0 ? 0 : 255, k = Math.abs(t);
+    const ch = (c) => Math.round(c + (target - c) * k);
+    return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+  }
+
+  function drawSurface() {
+    const S = state.eq.surf;
+    const tc = themeColors();
+    const hover = 'x = %{x:.4g}<br>y = %{y:.4g}<br>z = %{z:.4g}<extra>%{fullData.name}</extra>';
+    const live = surfaceGrid(parsed.fn, state.values);
+    const c = state.styles.live.color;
+    const traces = [{
+      meta: studiedHere() ? 'live' : 'curve', name: liveLabel(), type: 'surface', x: live.xs, y: live.ys, z: live.z,
+      colorscale: [[0, shade(c, -0.6)], [0.5, c], [1, shade(c, 0.55)]], showscale: false, showlegend: true, hovertemplate: hover,
+    }];
+    for (const snap of S.snapshots) {
+      const f = fnFor(snap.expr, 'surf');
+      if (!f) continue;
+      const g = surfaceGrid(f, snap.values);
+      traces.push({ meta: 'snap', name: snapLabel(snap), type: 'surface', x: g.xs, y: g.ys, z: g.z, opacity: 0.55,
+        colorscale: [[0, snap.color], [1, snap.color]], showscale: false, showlegend: true, hovertemplate: hover });
+    }
+    const axis = (title, range) => ({ title: { text: title }, range, gridcolor: tc.grid, zerolinecolor: tc.zero,
+      backgroundcolor: tc.bg, showbackground: true, color: tc.text });
+    react(traces, {
+      margin: { l: 0, r: 0, t: 0, b: 0 }, showlegend: true, legend: { orientation: 'h', x: 0, y: 0 },
+      paper_bgcolor: tc.bg, font: { color: tc.text }, uirevision: 'surf',
+      scene: { xaxis: axis('x', [S.xmin, S.xmax]), yaxis: axis('y', [S.ymin, S.ymax]), zaxis: axis('z', [S.zmin, S.zmax]),
+        aspectmode: 'cube' },
+    });
+  }
+
+  // ---------- Onglets ----------
+
+  function applyModeUI() {
+    document.body.dataset.mode = state.mode;
+    for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.mode === state.mode));
+    for (const el of document.querySelectorAll('[data-modes]')) el.hidden = !el.dataset.modes.split(' ').includes(state.mode);
+    $('eq-lhs').textContent = lhs();
+  }
+
+  function switchMode(mode) {
+    if (!(mode in MODES) || (mode === state.mode && parsed)) return;
+    guide = null;
+    state.mode = mode;
+    parsed = parsedBy[mode];
+    const input = $('expr');
+    input.value = state.expr;
+    $('error').textContent = '';
+    input.classList.remove('invalid');
+    applyModeUI();
+    renderPreview();
+    renderParams();
+    renderSampling();
+    if (needsFit()) fitView();
+    $('readout').textContent = '';
+    redraw();
+  }
+
+  let rafPending = false;
+  function scheduleRedraw() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(() => { rafPending = false; redraw(); });
+  }
+
+  // ---------- Droites et points épinglés ----------
+
+  function lineShape(orient, value, line, label) {
+    const sh = orient === 'v'
+      ? { type: 'line', xref: 'x', yref: 'paper', x0: value, x1: value, y0: 0, y1: 1, line }
+      : { type: 'line', xref: 'paper', yref: 'y', x0: 0, x1: 1, y0: value, y1: value, line };
+    if (label) sh.label = { text: label, textangle: 0, textposition: 'end', font: { color: line.color, size: 11 },
+      ...(orient === 'v' ? { xanchor: 'left', yanchor: 'top' } : { xanchor: 'right', yanchor: 'bottom' }) };
+    return sh;
+  }
+  const lineText = (l) => `${l.orient === 'v' ? 'x' : 'y'} = ${fmt(l.value)}`;
+
+  function buildShapes() {
+    const shapes = state.lines.map((l) => lineShape(l.orient, l.value, { color: l.color, dash: l.dash, width: 1.5 }, lineText(l)));
+    if (guide) {
+      const v = guide.orient === 'v' ? guide.x : guide.y;
+      shapes.push(lineShape(guide.orient, v, { color: themeColors().text, dash: 'dot', width: 1 }, `${guide.orient === 'v' ? 'x' : 'y'} = ${fmt(v)}`));
+    }
+    return shapes;
+  }
+
+  function buildAnnotations() {
+    const tc = themeColors();
+    return state.pins.map((p) => ({
+      x: p.x, y: p.y, xref: 'x', yref: 'y', text: p.text, align: 'left', showarrow: true, arrowhead: 0, arrowwidth: 1.2,
+      arrowcolor: p.color, ax: p.ax, ay: p.ay, bgcolor: tc.bg, bordercolor: p.color, borderwidth: 1, borderpad: 4,
+      font: { color: tc.text, size: 11 },
+    }));
+  }
+
+  function refreshOverlays() {
+    if (!window.Plotly || !plotReady) return;
+    suppressRelayout = true;
+    Promise.resolve(Plotly.relayout($('plot'), { shapes: buildShapes() })).finally(() => { suppressRelayout = false; });
+  }
+
+  function renderLines() {
+    const ul = $('lines');
+    ul.innerHTML = '';
+    state.lines.forEach((l, i) => {
+      const li = document.createElement('li');
+      li.dataset.index = i;
+      const opts = Object.entries(DASHES).map(([v, t]) => `<option value="${v}"${v === l.dash ? ' selected' : ''}>${t}</option>`).join('');
+      li.innerHTML = `<input type="color" value="${l.color}" aria-label="Couleur">`
+        + `<select aria-label="Type de trait">${opts}</select>`
+        + `<input type="text" class="line-eq" spellcheck="false" value="${esc(lineText(l))}" aria-label="Équation de la droite">`
+        + '<button type="button" class="remove" aria-label="Supprimer">✕</button>';
+      ul.appendChild(li);
+    });
+  }
+
+  /** « x = 3,2 » ou « y = -1.5 » → { orient, value } ; null si invalide. */
+  function parseLineEq(text) {
+    const m = /^\s*([xy])\s*=\s*([+-]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][+-]?\d+)?)\s*$/.exec(text);
+    if (!m) return null;
+    const value = parseFloat(m[2].replace(',', '.'));
+    return Number.isFinite(value) ? { orient: m[1] === 'x' ? 'v' : 'h', value } : null;
+  }
+
+  function freezeGuide() {
+    if (!guide) return;
+    state.lines.push({ orient: guide.orient, value: guide.orient === 'v' ? guide.x : guide.y, color: LINE_COLOR, dash: 'dash' });
+    guide = null;
+    renderLines();
+    redraw();
+  }
+
+  function renderPins() {
+    const ul = $('pins');
+    ul.innerHTML = '';
+    state.pins.forEach((p, i) => {
+      const li = document.createElement('li');
+      li.dataset.index = i;
+      const [name, ...coords] = p.text.split('<br>');
+      li.innerHTML = `<span class="swatch" style="background:${p.color}"></span>`
+        + `<span class="label"><span>${name}</span><span class="vals">${coords.join(' ; ')}</span></span>`
+        + '<button type="button" class="remove" aria-label="Supprimer">✕</button>';
+      ul.appendChild(li);
+    });
+    $('clear-pins').disabled = !state.pins.length;
+  }
+
+  // ---------- Souris sur le graphe ----------
+
+  /** Position de la souris en coordonnées du graphe ; null hors de la zone de tracé. */
+  function toData(e) {
+    const gd = $('plot');
+    const fl = gd._fullLayout;
+    if (!fl || !fl._size || state.mode !== 'cart' || !fl.xaxis) return null;
+    const sz = fl._size, rect = gd.getBoundingClientRect();
+    const px = e.clientX - rect.left - sz.l, py = e.clientY - rect.top - sz.t;
+    if (px < 0 || px > sz.w || py < 0 || py > sz.h) return null;
+    const [x0, x1] = fl.xaxis.range, [y0, y1] = fl.yaxis.range;
+    return { x: x0 + ((x1 - x0) * px) / sz.w, y: y1 - ((y1 - y0) * py) / sz.h, px, py, sz, x0, x1, y0, y1 };
+  }
+
+  /** Courbe la plus proche du clic (≤ 8 px) : { x, y, name, color } ou null. */
+  function hitCurve(pt) {
+    const curves = [{ fn: parsed.fn, values: state.values, color: state.styles.live.color,
+      name: `y = ${state.expr.trim()}${state.studied ? ` (${state.studied} = ${fmt(state.values[state.studied])})` : ''}` }];
+    for (const s of state.snapshots) {
+      const f = fnFor(s.expr);
+      if (f) curves.push({ fn: f, values: s.values, color: s.color, name: `y = ${s.expr.trim()} (${s.label})` });
+    }
+    const xPerPx = (pt.x1 - pt.x0) / pt.sz.w, pyOf = (y) => ((pt.y1 - y) / (pt.y1 - pt.y0)) * pt.sz.h;
+    let best = null;
+    for (const c of curves) {
+      for (let dx = -10; dx <= 10; dx += 0.5) {
+        const x = pt.x + dx * xPerPx;
+        const y = c.fn(x, c.values);
+        if (!Number.isFinite(y)) continue;
+        const d = Math.hypot(dx, pyOf(y) - pt.py);
+        if (d <= 8 && (!best || d < best.d)) best = { d, x, y, name: c.name, color: c.color };
+      }
+    }
+    return best;
+  }
+
+  function addPin(hit) {
+    if (state.pins.length >= MAX_PINS) state.pins.shift();
+    state.pins.push({ x: hit.x, y: hit.y, text: `${esc(hit.name)}<br>x = ${fmt(hit.x)}<br>y = ${fmt(hit.y)}`, color: hit.color, ax: 40, ay: -40 });
+    renderPins();
+    redraw();
+  }
+
+  function onSingleClick(pt) {
+    if (guide) {
+      guide = { orient: guide.orient === 'v' ? 'h' : 'v', x: pt.x, y: pt.y };
+      refreshOverlays();
+      return;
+    }
+    const hit = hitCurve(pt);
+    if (hit) { addPin(hit); return; }
+    guide = { orient: 'v', x: pt.x, y: pt.y };
+    refreshOverlays();
+  }
+
+  function onDoubleClick(pt) {
+    if (!guide) guide = { orient: 'v', x: pt.x, y: pt.y };
+    freezeGuide();
+  }
+
+  function setupPointer() {
+    const gd = $('plot');
+    let down = null, clickTimer = null, raf = false, lastPt = null;
+    gd.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || e.target.closest('.modebar, .legend, .annotation')) { down = null; return; }
+      down = { x: e.clientX, y: e.clientY };
+    }, true);
+    document.addEventListener('mouseup', (e) => {
+      if (!down || e.button !== 0) return;
+      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4;
+      down = null;
+      if (moved || !parsed || state.mode !== 'cart') return;
+      const pt = toData(e);
+      if (!pt) return;
+      if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; onDoubleClick(pt); return; }
+      clickTimer = setTimeout(() => { clickTimer = null; onSingleClick(pt); }, 250);
+    }, true);
+    gd.addEventListener('mousemove', (e) => {
+      if (!guide) return;
+      lastPt = toData(e);
+      if (!lastPt || raf) return;
+      raf = true;
+      requestAnimationFrame(() => {
+        raf = false;
+        if (!guide || !lastPt) return;
+        guide.x = lastPt.x; guide.y = lastPt.y;
+        refreshOverlays();
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && guide) { guide = null; refreshOverlays(); }
+    });
+  }
+
+  // ---------- Échantillonnage ----------
+
+  function renderSamplingStep() {
+    const el = $('n-step');
+    if (!el) return;
+    if (state.mode === 'surf') {
+      const S = state.eq.surf;
+      el.textContent = `${fmt((S.xmax - S.xmin) / (S.grid - 1))} en x, ${fmt((S.ymax - S.ymin) / (S.grid - 1))} en y ; grille ${S.grid} × ${S.grid}`;
+    } else if (state.mode === 'polar') {
+      const P = state.eq.polar;
+      el.textContent = `${fmt((P.tmax - P.tmin) / (state.n - 1))} rad`;
+    } else {
+      el.textContent = fmt((state.view.xmax - state.view.xmin) / (state.n - 1));
+    }
+  }
+
+  function renderSampling() {
+    const surf = state.mode === 'surf';
+    const range = $('n-range'), input = $('n-input');
+    if (surf) {
+      Object.assign(range, { min: GRID_MIN, max: GRID_MAX, step: 1 });
+      Object.assign(input, { min: GRID_MIN, max: GRID_MAX });
+      range.value = state.eq.surf.grid; input.value = state.eq.surf.grid;
+    } else {
+      Object.assign(range, { min: 100, max: 10000, step: 100 });
+      Object.assign(input, { min: N_MIN, max: N_MAX });
+      range.value = Math.min(10000, Math.max(100, state.n)); input.value = state.n;
+    }
+    $('n-label').textContent = surf ? 'Points par axe (grille n × n).' : 'Points calculés par courbe.';
+    renderSamplingStep();
+  }
+
+  function setSampling(v) {
+    const n = Math.round(v);
+    const [lo, hi] = state.mode === 'surf' ? [GRID_MIN, GRID_MAX] : [N_MIN, N_MAX];
+    if (!Number.isFinite(n) || n < lo || n > hi) { renderSampling(); return; }
+    if (state.mode === 'surf') state.eq.surf.grid = n; else state.n = n;
+    renderSampling();
+    scheduleRedraw();
+  }
+
+  // ---------- Lecture au survol ----------
+
+  function setupReadout() {
+    const gd = $('plot');
+    const box = $('readout');
+    gd.addEventListener('mousemove', (e) => {
+      const fl = gd._fullLayout;
+      if (!fl || !fl._size || !parsed || state.mode !== 'cart' || !fl.xaxis) return;
+      const sz = fl._size;
+      const rect = gd.getBoundingClientRect();
+      const px = e.clientX - rect.left - sz.l, py = e.clientY - rect.top - sz.t;
+      if (px < 0 || px > sz.w || py < 0 || py > sz.h) { box.textContent = ''; return; }
+      const [a, b] = fl.xaxis.range;
+      const x = a + ((b - a) * px) / sz.w;
+      const val = (values) => { const y = parsed.fn(x, values); return Number.isFinite(y) ? y : null; };
+      const lines = [`x = ${fmt(x)}`];
+      const l = val(state.values);
+      lines.push(`${state.studied ? 'vivante' : 'y'} : ${fmt(l)}`);
+      for (const s of state.snapshots) {
+        const f = fnFor(s.expr);
+        const y0 = f ? f(x, s.values) : NaN;
+        const y = Number.isFinite(y0) ? y0 : null;
+        lines.push(`${snapLabel(s)} : ${fmt(y)}   (écart vivante − figée : ${l === null || y === null ? 'indéfini' : fmt(l - y)})`);
+      }
+      if (guide) lines.push(`droite : ${guide.orient === 'v' ? `x = ${fmt(guide.x)}` : `y = ${fmt(guide.y)}`}`);
+      box.textContent = lines.join('  ·  ');
+    });
+    gd.addEventListener('mouseleave', () => { box.textContent = ''; });
+  }
+
+  // ---------- URL ----------
+
+  let urlTimer = null;
+  function scheduleUrl() {
+    if (urlTimer) return;
+    urlTimer = setTimeout(() => {
+      urlTimer = null;
+      history.replaceState(null, '', '#' + C.encodeState(serialize()));
+    }, 200);
+  }
+  function serialize() {
+    return JSON.parse(JSON.stringify({
+      mode: state.mode, expr: state.eq.cart.expr, snapshots: state.eq.cart.snapshots,
+      polar: state.eq.polar, surf: state.eq.surf,
+      values: state.values, ranges: state.ranges, studied: state.studied, view: state.view, show: state.show, styles: state.styles,
+      n: state.n, lines: state.lines, pins: state.pins,
+    }));
+  }
+  function restore(st) {
+    if (!st) return;
+    const snaps = (list) => list
+      .filter((s) => s && typeof s.expr === 'string' && s.values && typeof s.values === 'object' && typeof s.label === 'string')
+      .map((s) => ({ expr: s.expr, values: s.values, label: s.label,
+        color: /^#[0-9a-fA-F]{6}$/.test(s.color) ? s.color : SNAPSHOT_COLORS[0], dash: s.dash in DASHES ? s.dash : 'solid' }))
+      .slice(0, MAX_SNAPSHOTS);
+    const num = (v) => typeof v === 'number' && Number.isFinite(v);
+    if (st.mode in MODES) state.mode = st.mode;
+    if (typeof st.expr === 'string') state.eq.cart.expr = st.expr;
+    if (st.polar && typeof st.polar === 'object') {
+      const P = state.eq.polar, q = st.polar;
+      if (typeof q.expr === 'string') P.expr = q.expr;
+      if (Array.isArray(q.snapshots)) P.snapshots = snaps(q.snapshots);
+      if (num(q.tmin) && num(q.tmax) && q.tmin < q.tmax) { P.tmin = q.tmin; P.tmax = q.tmax; }
+      if (num(q.rmax) && q.rmax > 0) P.rmax = q.rmax;
+    }
+    if (st.surf && typeof st.surf === 'object') {
+      const S = state.eq.surf, q = st.surf;
+      if (typeof q.expr === 'string') S.expr = q.expr;
+      if (Array.isArray(q.snapshots)) S.snapshots = snaps(q.snapshots);
+      if (['xmin', 'xmax', 'ymin', 'ymax'].every((k) => num(q[k])) && q.xmin < q.xmax && q.ymin < q.ymax) Object.assign(S, { xmin: q.xmin, xmax: q.xmax, ymin: q.ymin, ymax: q.ymax });
+      if (num(q.zmin) && num(q.zmax) && q.zmin < q.zmax) { S.zmin = q.zmin; S.zmax = q.zmax; }
+      if (Number.isInteger(q.grid) && q.grid >= GRID_MIN && q.grid <= GRID_MAX) S.grid = q.grid;
+    }
+    if (st.values && typeof st.values === 'object') state.values = st.values;
+    if (st.ranges && typeof st.ranges === 'object') state.ranges = st.ranges;
+    if (typeof st.studied === 'string') state.studied = st.studied;
+    if (Array.isArray(st.snapshots)) state.eq.cart.snapshots = snaps(st.snapshots);
+    if (st.styles && typeof st.styles === 'object') {
+      for (const k of ['live']) if (isStyle(st.styles[k])) state.styles[k] = { color: st.styles[k].color, dash: st.styles[k].dash };
+    }
+    if (st.view && ['xmin', 'xmax'].every((k) => typeof st.view[k] === 'number')) {
+      state.view = { xmin: st.view.xmin, xmax: st.view.xmax,
+        ymin: typeof st.view.ymin === 'number' ? st.view.ymin : null, ymax: typeof st.view.ymax === 'number' ? st.view.ymax : null };
+    }
+    if (Number.isInteger(st.n) && st.n >= N_MIN && st.n <= N_MAX) state.n = st.n;
+    const hex = (c, d) => (/^#[0-9a-fA-F]{6}$/.test(c) ? c : d);
+    if (Array.isArray(st.lines)) {
+      state.lines = st.lines.filter((l) => l && (l.orient === 'v' || l.orient === 'h') && Number.isFinite(l.value))
+        .map((l) => ({ orient: l.orient, value: l.value, color: hex(l.color, LINE_COLOR), dash: l.dash in DASHES ? l.dash : 'dash' }));
+    }
+    if (Array.isArray(st.pins)) {
+      state.pins = st.pins.filter((q) => q && Number.isFinite(q.x) && Number.isFinite(q.y) && typeof q.text === 'string')
+        .map((q) => ({ x: q.x, y: q.y, text: q.text, color: hex(q.color, '#1f77b4'),
+          ax: Number.isFinite(q.ax) ? q.ax : 40, ay: Number.isFinite(q.ay) ? q.ay : -40 })).slice(0, MAX_PINS);
+    }
+    if (st.show && typeof st.show === 'object') state.show = { zeros: !!st.show.zeros, extrema: !!st.show.extrema, inter: !!st.show.inter };
+  }
+
+  // ---------- Export ----------
+
+  function download(name, blob) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  function exportCsv() {
+    if (!parsed || state.mode === 'surf') return;
+    let csv;
+    if (state.mode === 'polar') {
+      const series = polarSeries();
+      csv = C.toCsv({ xs: series[0].ts, series: series.map((s) => ({ name: s.id === 'snap' ? s.label : s.id === 'live' ? 'vivante' : 'r', ys: s.rs })) },
+        state.expr.trim(), { xName: 'θ', lhs: 'r' });
+    } else {
+      const series = currentSeries(state.view.xmin, state.view.xmax);
+      csv = C.toCsv({ xs: series[0].xs, series: series.map((s) => ({ name: s.name, ys: s.ys })) }, state.expr.trim());
+    }
+    download('courbes.csv', new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+  }
+
+  function exportPng() {
+    if (window.Plotly) Plotly.downloadImage($('plot'), { format: 'png', filename: 'courbes', width: 1200, height: 750 });
+  }
+
+  // ---------- Initialisation ----------
+
+  function init() {
+    restore(C.decodeState(location.hash));
+    // Analyse des équations des autres onglets (paramètres partagés), puis de l'onglet actif.
+    for (const m of Object.keys(MODES)) {
+      let res = C.parse(state.eq[m].expr, MODES[m].vars);
+      if (!res.ok) { state.eq[m].expr = MODES[m].defaultExpr; state.eq[m].snapshots = []; res = C.parse(state.eq[m].expr, MODES[m].vars); }
+      parsedBy[m] = { ast: res.ast, params: res.params, fn: C.compile(res.ast) };
+    }
+    applyModeUI();
+    const input = $('expr');
+    input.value = state.expr;
+    applyExpr(state.expr, { initial: true });
+
+    for (const k of ['zeros', 'extrema', 'inter']) {
+      const cb = $('chk-' + k);
+      cb.checked = state.show[k];
+      cb.addEventListener('change', () => { state.show[k] = cb.checked; redraw(); });
+    }
+
+    input.addEventListener('input', () => applyExpr(input.value));
+    $('preview').addEventListener('click', (e) => {
+      const b = e.target.closest('button.param');
+      if (b) selectStudy(b.dataset.param);
+    });
+    renderThemeButton();
+    $('theme-toggle').addEventListener('click', toggleTheme);
+    darkQuery.addEventListener('change', () => { renderThemeButton(); redraw(); });
+    $('freeze').addEventListener('click', freeze);
+    const lines = $('lines');
+    lines.addEventListener('input', (e) => {
+      const li = e.target.closest('li');
+      if (!li) return;
+      const l = state.lines[Number(li.dataset.index)];
+      if (e.target.type === 'color') { l.color = e.target.value; scheduleRedraw(); return; }
+      if (e.target.classList.contains('line-eq')) {
+        const p = parseLineEq(e.target.value);
+        e.target.classList.toggle('invalid', !p);
+        if (p) { l.orient = p.orient; l.value = p.value; scheduleRedraw(); }
+      }
+    });
+    lines.addEventListener('change', (e) => {
+      const li = e.target.closest('li');
+      if (!li) return;
+      const l = state.lines[Number(li.dataset.index)];
+      if (e.target.tagName === 'SELECT') { l.dash = e.target.value; redraw(); }
+    });
+    lines.addEventListener('click', (e) => {
+      if (!e.target.closest('button.remove')) return;
+      state.lines.splice(Number(e.target.closest('li').dataset.index), 1);
+      renderLines();
+      redraw();
+    });
+    $('pins').addEventListener('click', (e) => {
+      if (!e.target.closest('button.remove')) return;
+      state.pins.splice(Number(e.target.closest('li').dataset.index), 1);
+      renderPins();
+      redraw();
+    });
+    $('clear-pins').addEventListener('click', () => { state.pins = []; renderPins(); redraw(); });
+    $('n-range').addEventListener('input', (e) => setSampling(parseFloat(e.target.value)));
+    $('n-input').addEventListener('change', (e) => setSampling(parseFloat(e.target.value)));
+    renderLines();
+    renderPins();
+    renderSampling();
+    $('clear-snaps').addEventListener('click', () => { state.snapshots = []; renderCurves(); redraw(); });
+    const curves = $('curves');
+    curves.addEventListener('click', (e) => {
+      const b = e.target.closest('button.remove');
+      if (!b) return;
+      state.snapshots.splice(Number(b.closest('li').dataset.index), 1);
+      renderCurves();
+      redraw();
+    });
+    curves.addEventListener('input', (e) => {
+      if (e.target.type !== 'color') return;
+      styleOf(e.target.closest('li')).color = e.target.value;
+      scheduleRedraw();
+    });
+    curves.addEventListener('change', (e) => {
+      if (e.target.tagName !== 'SELECT') return;
+      styleOf(e.target.closest('li')).dash = e.target.value;
+      redraw();
+    });
+    for (const k of ['xmin', 'xmax', 'ymin', 'ymax']) {
+      $(k).addEventListener('change', () => {
+        const v = parseFloat($(k).value);
+        const next = { ...state.view, [k]: v };
+        if (!Number.isFinite(v) || next.xmin >= next.xmax || next.ymin >= next.ymax) { syncWindowInputs(); return; }
+        state.view = next;
+        redraw();
+      });
+    }
+    $('fit').addEventListener('click', () => { if (parsed) { fitView(); redraw(); } });
+    const evalConst = (text) => {
+      const res = C.parse(String(text).replace(',', '.'), []);
+      if (!res.ok || res.params.length) return null;
+      const v = C.compile(res.ast)(0, {});
+      return Number.isFinite(v) ? v : null;
+    };
+    for (const k of ['tmin', 'tmax']) {
+      $(k).addEventListener('change', () => {
+        const P = state.eq.polar, v = evalConst($(k).value);
+        const next = { tmin: P.tmin, tmax: P.tmax, [k]: v };
+        const ok = v !== null && next.tmin < next.tmax;
+        $(k).classList.toggle('invalid', !ok);
+        if (!ok) return;
+        Object.assign(P, next);
+        redraw();
+      });
+    }
+    for (const [id, key] of [['sxmin', 'xmin'], ['sxmax', 'xmax'], ['symin', 'ymin'], ['symax', 'ymax']]) {
+      $(id).addEventListener('change', () => {
+        const S = state.eq.surf, v = parseFloat($(id).value);
+        const next = { xmin: S.xmin, xmax: S.xmax, ymin: S.ymin, ymax: S.ymax, [key]: v };
+        if (!Number.isFinite(v) || next.xmin >= next.xmax || next.ymin >= next.ymax) { syncWindowInputs(); return; }
+        Object.assign(S, next);
+        redraw();
+      });
+    }
+    for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', () => switchMode(b.dataset.mode));
+    $('export-csv').addEventListener('click', exportCsv);
+    $('export-png').addEventListener('click', exportPng);
+    document.querySelectorAll('button.example').forEach((b) => b.addEventListener('click', () => {
+      switchMode(b.dataset.mode || 'cart');
+      state.values = {}; state.ranges = {}; state.studied = null;
+      input.value = b.dataset.expr;
+      applyExpr(b.dataset.expr);
+    }));
+
+    if (!window.Plotly) {
+      $('plot').innerHTML = '<div id="plot-error">La librairie de tracé (Plotly) n\'a pas pu être chargée : une connexion Internet est nécessaire à l\'ouverture de la page.</div>';
+    } else {
+      setupReadout();
+      setupPointer();
+    }
+    C.getState = () => serialize();
+    C.ready = true;
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
