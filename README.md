@@ -7,10 +7,12 @@ direct. Pour comparer, on fige les états qui nous intéressent.
 Tout tient dans un seul fichier, `index.html`, qu'on ouvre directement depuis le
 disque. Il n'y a pas de build ni de serveur. L'interface est en français.
 
+**En ligne :** https://cedricsoual.github.io/plot-twist/
+
 ## Utilisation
 
-Ouvrir `index.html` dans un navigateur. Il faut une connexion Internet, parce
-que Plotly est chargé depuis le CDN jsDelivr.
+Ouvrir la version en ligne, ou `index.html` en local dans un navigateur. Il faut
+une connexion Internet, parce que Plotly est chargé depuis le CDN jsDelivr.
 
 1. Taper une expression en syntaxe Python, par exemple `a*exp(-b*x) + c*x**2`.
 2. Cliquer sur un paramètre dans l'aperçu de l'équation pour lui donner un
@@ -59,3 +61,10 @@ tests/         tests du cœur, de l'UI et smoke test
 docs/specs/    spécification fonctionnelle
 docs/plans/    plan d'implémentation
 ```
+
+## Déploiement
+
+Le site est publié par GitHub Pages depuis la racine de la branche `main` :
+`index.html` est la page d'accueil. Chaque push sur `main` met le site à jour.
+Le fichier `.nojekyll` demande à Pages de servir les fichiers tels quels, sans
+passer par Jekyll.
