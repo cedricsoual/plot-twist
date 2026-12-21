@@ -43,10 +43,13 @@ une connexion Internet, parce que Plotly est chargé depuis le CDN jsDelivr.
   sombre.
 - **Export** (bouton ↓ de la barre du haut) : PNG, et CSV au format français (`;` et virgule décimale) qui
   s'ouvre directement dans Excel.
-- **Partage** : tout l'état est dans l'URL. Il suffit de copier le lien.
-- **Session** (bouton dossier) : on enregistre la session dans un fichier
-  `.json` et on la rouvre depuis ce fichier. Sans lien, la page reprend
-  automatiquement la dernière session du navigateur.
+- **Session** (bouton dossier) : la page reprend automatiquement la dernière
+  session du navigateur. On peut aussi enregistrer la session dans un fichier
+  `.json` et la rouvrir depuis ce fichier.
+- **Partage** : « Copier le lien de partage », dans le menu Session, copie un
+  lien qui contient tout l'état. À l'ouverture, le lien est appliqué puis
+  retiré de l'adresse : on ne retombe pas sur un vieil état en rouvrant une
+  ancienne adresse.
 - **Aide-mémoire** (bouton `?`) : les fonctions courantes, avec des exemples
   cliquables.
 - **Plein écran** (icône de la barre du haut, ou touche `F`) : le

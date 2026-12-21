@@ -10,6 +10,11 @@ const traces = (page) => page.evaluate(() => document.getElementById('plot').dat
 })));
 const metas = async (page) => (await traces(page)).map((t) => t.meta);
 const yRange = (page) => page.evaluate(() => document.getElementById('plot')._fullLayout.yaxis.range.slice());
+/** Lien de partage (hash) une fois la session enregistrée contenant tous les fragments donnés. */
+const shareHash = async (page, ...needles) => {
+  await page.waitForFunction((n) => { const v = localStorage.getItem('plot-twist-session') || ''; return n.every((x) => v.includes(x)); }, needles);
+  return page.evaluate(() => '#' + window.PlotTwist.encodeState(window.PlotTwist.getState()));
+};
 const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 const typeExpr = async (page, s) => { await page.fill('#expr', s); await settle(page); };
 const setSlider = async (page, p, v) => {
@@ -147,8 +152,7 @@ describe('instantanés', () => {
     assert.equal((await line('live')).color, '#00aa44');
     assert.equal((await line('live')).dash, 'dot');
     assert.equal((await line('snap')).dash, 'dashdot');
-    await page.waitForFunction(() => location.hash.includes('dashdot') && location.hash.includes('00aa44'));
-    const page2 = await openPage(await page.evaluate(() => location.hash));
+    const page2 = await openPage(await shareHash(page, 'dashdot', '00aa44'));
     assert.equal((await page2.evaluate(() => document.getElementById('plot').data.find((t) => t.meta === 'live').line.color)), '#00aa44');
     assert.equal(await page2.locator('#curves li.live select').inputValue(), 'dot');
   });
@@ -257,8 +261,7 @@ describe('échantillonnage', () => {
     assert.equal(await page.textContent('#n-step'), '0,0803213');
     await page.fill('#n-input', '5'); await page.press('#n-input', 'Tab');
     assert.equal(await page.inputValue('#n-input'), '250', 'valeur hors bornes refusée');
-    await page.waitForFunction(() => location.hash.includes('%22n%22%3A250'));
-    const page2 = await openPage(await page.evaluate(() => location.hash));
+    const page2 = await openPage(await shareHash(page, '"n":250'));
     assert.equal((await traces(page2))[0].x.length, 250);
   });
 });
@@ -338,8 +341,7 @@ describe('onglets cartésien / polaire / 3D', () => {
     assert.equal(await page.isVisible('#export-png'), true);
     assert.equal(await page.isVisible('#export-csv'), false, 'pas de CSV en 3D');
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => location.hash.includes('%22mode%22%3A%22surf%22') && location.hash.includes('%22grid%22%3A25'));
-    const page2 = await openPage(await page.evaluate(() => location.hash));
+    const page2 = await openPage(await shareHash(page, '"mode":"surf"', '"grid":25'));
     assert.equal(await page2.getAttribute('#tab-surf', 'aria-selected'), 'true');
     assert.equal(await page2.inputValue('#expr'), 'a*x + y');
     assert.equal(await page2.locator('#curves li.snap').count(), 1);
@@ -432,16 +434,24 @@ describe('survol, points, exports', () => {
 });
 
 describe('URL et aide-mémoire', () => {
-  test('rechargement avec le hash → même équation, paramètre, valeur, instantanés', async () => {
+  test('lien de partage copié → même équation, paramètre, valeur, instantanés', async () => {
     const page = await openPage();
     await typeExpr(page, 'a*sin(b*x)');
     await page.click('#preview button.param[data-param="b"]');
     await setSlider(page, 'b', 1.7);
     await page.click('#freeze');
     await page.check('#chk-zeros');
-    await page.waitForFunction(() => location.hash.includes('1.7') && location.hash.includes('zeros%22%3Atrue'));
-    const hash = await page.evaluate(() => location.hash);
-    const page2 = await openPage(hash);
+    // « Copier le lien de partage » : on intercepte le presse-papiers.
+    await shareHash(page, '1.7', '"zeros":true');
+    await page.evaluate(() => { navigator.clipboard.writeText = async (t) => { window.__copied = t; }; });
+    await page.click('#session-toggle');
+    await page.click('#session-link');
+    await page.waitForFunction(() => window.__copied);
+    const link = await page.evaluate(() => window.__copied);
+    assert.equal(await page.evaluate(() => location.hash), '', 'adresse propre');
+    assert.match(link, /^file:.*index\.html#s=/);
+    const page2 = await openPage(link.slice(link.indexOf('#')));
+    assert.equal(await page2.evaluate(() => location.hash), '', 'le lien est retiré de l’adresse après lecture');
     assert.equal(await page2.inputValue('#expr'), 'a*sin(b*x)');
     assert.equal(await page2.inputValue('#slider-b'), '1.7');
     assert.equal(await page2.isChecked('#chk-zeros'), true);
@@ -531,8 +541,7 @@ describe('variable configurable', () => {
     const csv = (await readFile(await dl.path(), 'utf8')).replace(/^﻿/, '');
     assert.match(csv.split('\r\n')[1], /^t;/);
     // Droite : saisie « t = 2 » acceptée, « x = 2 » refusée.
-    await page.waitForFunction(() => location.hash.includes('%22t%22'));
-    const page2 = await openPage(await page.evaluate(() => location.hash));
+    const page2 = await openPage(await shareHash(page, '"t"'));
     assert.equal(await page2.inputValue('#var-0'), 't');
     assert.equal(await page2.inputValue('#expr'), 'a*t + exp(t)');
     assert.deepEqual(page2.errors, []);

@@ -259,6 +259,7 @@
 <div id="session-menu" class="menu" popover role="menu" aria-label="Session">
   <button class="menu-item" id="session-save" type="button" role="menuitem">Enregistrer la session</button>
   <button class="menu-item" id="session-open" type="button" role="menuitem">Ouvrir une session…</button>
+  <button class="menu-item" id="session-link" type="button" role="menuitem">Copier le lien de partage</button>
 </div>
 <input type="file" id="session-file" accept=".json,application/json" hidden>
 <div id="export-menu" class="menu" popover role="menu" aria-label="Exporter">
@@ -957,7 +958,7 @@
             r[key] = v;
             slider[key] = v;
             slider.value = state.values[p];
-            scheduleUrl();
+            scheduleSave();
           });
         }
       } else {
@@ -1230,7 +1231,7 @@
     syncWindowInputs();
     renderSamplingStep();
     updateCurveLabels();
-    scheduleUrl();
+    scheduleSave();
     if (!window.Plotly) return;
     if (state.mode === 'polar') return drawPolar();
     if (state.mode === 'surf') return drawSurface();
@@ -1273,7 +1274,7 @@
           const m = /^annotations\[(\d+)\]\.(ax|ay)$/.exec(k);
           if (m && state.pins[Number(m[1])]) { state.pins[Number(m[1])][m[2]] = v; moved = true; }
         }
-        if (moved) scheduleUrl();
+        if (moved) scheduleSave();
         const fl = gd._fullLayout;
         const [x0, x1] = fl.xaxis.range, [y0, y1] = fl.yaxis.range;
         if (x0 === state.view.xmin && x1 === state.view.xmax && y0 === state.view.ymin && y1 === state.view.ymax) return;
@@ -1701,7 +1702,7 @@
       refreshOverlays();
       e.preventDefault();
     };
-    const end = () => { if (!drag) return; drag = null; scheduleUrl(); };
+    const end = () => { if (!drag) return; drag = null; scheduleSave(); };
     gd.addEventListener('mousedown', start, true);
     gd.addEventListener('touchstart', start, { capture: true, passive: false });
     document.addEventListener('mousemove', move);
@@ -1885,10 +1886,11 @@
     gd.addEventListener('mouseleave', () => { box.textContent = ''; });
   }
 
-  // ---------- URL ----------
+  // ---------- Session et lien de partage ----------
+  // L'adresse reste propre : l'état vit dans localStorage (reprise auto). Un lien #s=… n'est lu qu'à l'ouverture.
 
   const SESSION_KEY = 'plot-twist-session';
-  let urlTimer = null;
+  let saveTimer = null;
 
   /** Session enregistrée dans le navigateur (reprise auto), ou null. */
   function storedSession() {
@@ -1905,25 +1907,38 @@
     download(`plot-twist-session-${day}.json`, new Blob([body], { type: 'application/json' }));
   }
 
-  /** Ouvre un fichier de session : l'état est appliqué comme un lien partagé (rechargement avec le hash). */
+  /** Ouvre un fichier de session : l'état devient la session courante, puis la page est rechargée. */
   async function openSessionFile(file) {
     let o = null;
     try { o = JSON.parse(await file.text()); } catch {}
     const st = o && o.app === 'plot-twist' && o.state && typeof o.state === 'object' && !Array.isArray(o.state) ? o.state : null;
     if (!st) { alert('Ce fichier n\'est pas une session Plot Twist valide.'); return; }
-    if (urlTimer) { clearTimeout(urlTimer); urlTimer = null; }
-    try { localStorage.setItem(SESSION_KEY, JSON.stringify(st)); } catch {}
-    history.replaceState(null, '', '#' + C.encodeState(st));
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    let stored = false;
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(st)); stored = true; } catch {}
+    // Sans localStorage (navigation privée…), on passe l'état par le lien.
+    history.replaceState(null, '', stored ? cleanUrl() : '#' + C.encodeState(st));
     location.reload();
   }
-  function scheduleUrl() {
-    if (urlTimer) return;
-    urlTimer = setTimeout(() => {
-      urlTimer = null;
-      const st = serialize();
-      history.replaceState(null, '', '#' + C.encodeState(st));
-      try { localStorage.setItem(SESSION_KEY, JSON.stringify(st)); } catch {}
+  function scheduleSave() {
+    if (saveTimer) return;
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(serialize())); } catch {}
     }, 200);
+  }
+
+  const cleanUrl = () => location.href.split('#')[0];
+  const shareLink = () => cleanUrl() + '#' + C.encodeState(serialize());
+
+  async function copyShareLink() {
+    const link = shareLink();
+    const item = $('session-link');
+    let ok = false;
+    try { await navigator.clipboard.writeText(link); ok = true; } catch {}
+    if (!ok) { window.prompt('Copiez ce lien :', link); return; }
+    item.textContent = 'Lien copié ✓';
+    setTimeout(() => { item.textContent = 'Copier le lien de partage'; try { $('session-menu').hidePopover(); } catch {} }, 900);
   }
   function serialize() {
     return JSON.parse(JSON.stringify({
@@ -2027,6 +2042,8 @@
     // Le lien (hash) est prioritaire ; sinon, reprise de la dernière session du navigateur.
     const fromHash = C.decodeState(location.hash);
     try { restore(fromHash || storedSession()); } catch { /* session illisible : état par défaut */ }
+    // Le lien a été lu : on le retire de l'adresse, la session prend le relais.
+    if (location.hash) history.replaceState(null, '', cleanUrl());
     // Analyse des équations des autres onglets (paramètres partagés), puis de l'onglet actif.
     for (const m of Object.keys(MODES)) {
       let res = C.parse(state.eq[m].expr, varsOf(m));
@@ -2160,6 +2177,7 @@
     const closeSessionMenu = () => { try { sessionMenu.hidePopover(); } catch {} };
     $('session-save').addEventListener('click', () => { closeSessionMenu(); saveSessionFile(); });
     $('session-open').addEventListener('click', () => { closeSessionMenu(); $('session-file').click(); });
+    $('session-link').addEventListener('click', copyShareLink);
     $('session-file').addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
       e.target.value = '';

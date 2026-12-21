@@ -183,44 +183,71 @@ valeur approchée d'une valeur exacte.
   droite. En cas d'ambiguïté, la droite figée gagne.
 
 ## Session questions / réponses
-Les questions posées pendant la conception, dans l'ordre, avec les options proposées et la réponse choisie. L'option recommandée est marquée (R).
+Les questions posées pendant la conception, dans l'ordre. Chaque option proposée est listée, et la réponse choisie est en gras, précédée de « sélectionné → ».
 
-1. **Point 1 (choix de la variable) : quelle portée selon l'onglet ? Aujourd'hui, Cartésien utilise x, Polaire utilise theta/θ et 3D utilise x et y.**
-   Options : Par onglet (R) · Cartésien seulement · Une lettre commune
-   → **Par onglet** : 1 lettre en Cartésien et en Polaire, 2 en 3D. Les axes, les droites et le CSV suivent.
-2. **Point 2 : chaque droite figée a déjà un champ texte modifiable dans le panneau Droites (« x = 3,2 »). Que veux-tu de plus ?**
-   Options : Glisser dans le graphe (R) · Champ plus visible · Les deux
-   → **Glisser dans le graphe**
-3. **Point 3 : l'état complet est déjà enregistré dans l'URL. Quel type de sauvegarde veux-tu en plus ?**
-   Options : Fichier .json (R) · Sessions nommées · Reprise automatique · Fichier + reprise auto
-   → **Fichier + reprise auto**
-4. **Point 4 : où se fait la sélection des deux courbes avec CTRL ?**
-   Options : Dans le graphe (R) · Dans la liste Courbes · Les deux
-   → **Dans le graphe** : N'importe quelle paire parmi la vivante et les figées.
-5. **Point 5 : dans quel cas les zéros manquent-ils ? La case « Zéros » affine déjà par dichotomie quand la courbe change de signe.**
-   Options : Racines doubles (R) · Au survol / épinglé · Les deux
-   → **Les deux** : les racines doubles sont détectées, et le survol et l'épinglage s'aimantent sur les zéros.
-6. **Point 6 : comment signaler discrètement que les points sont approchés ?**
-   Options : « ≈ » + infobulle (R) · Marqueur creux · « ≈ » + marqueur creux
-   → **« ≈ » + infobulle**
-7. **Point 4 : combien de temps les intersections obtenues avec CTRL restent-elles affichées ?**
-   Options : Jusqu'à Échap (R) · Épinglées · Tant que CTRL est appuyé
-   → **Jusqu'à Échap** : elles sont recalculées quand le curseur bouge. Un clic ailleurs les efface aussi, et une nouvelle sélection les remplace.
-8. **Point 1 : quand on change la variable (x → t par exemple), que devient l'équation déjà saisie ?**
-   Options : Renommer dans l'équation (R) · Laisser tel quel
-   → **Renommer dans l'équation** : le changement est refusé si le nom est déjà un paramètre, une fonction ou une constante.
-9. **Point 4 : sur Mac, CTRL + clic fait un clic droit (menu contextuel). Quelle touche faut-il accepter ?**
-   Options : CTRL ou ⌘ (R) · ⌘ sur Mac, CTRL ailleurs · CTRL seulement
-   → **CTRL ou ⌘** : pour CTRL + clic, on bloque le menu contextuel du graphe.
-10. **Point 1 : quels noms de variable autoriser ?**
-    Options : Tout identifiant (R) · Une seule lettre
-    → **Tout identifiant** (t, u, omega, x1…)
-11. **Comment veux-tu procéder ?**
-    Options : Spec puis plan (R) · Implémenter directement · Une feature à la fois
-    → *Réponse libre* : « Je veux que tu me résumes la session q/a dans la spec docs/specs et que tu résumes la spec de manière concise également, ensuite tu fais un plan concis. »
-12. **Où placer les tests de ces 6 points ?**
-    Options : ui.test.mjs + core.test.mjs (R) · ui.test.mjs seulement
-    → **ui.test.mjs + core.test.mjs** : la numérique est testée dans le cœur, l'interaction avec Playwright.
+### 1. Point 1 (choix de la variable) : quelle portée selon l'onglet ? Aujourd'hui, Cartésien utilise x, Polaire utilise theta/θ et 3D utilise x et y.
+- **sélectionné → Par onglet (recommandé)** : 1 lettre en Cartésien et en Polaire, 2 en 3D ; axes, droites et CSV suivent
+- Cartésien seulement : Polaire et 3D ne changent pas
+- Une lettre commune : partagée par les onglets ; en 3D, y reste la 2e variable
+
+### 2. Point 2 : chaque droite figée a déjà un champ texte modifiable (« x = 3,2 »). Que veux-tu de plus ?
+- **sélectionné → Glisser dans le graphe (recommandé)** : on attrape la droite à la souris ou au doigt, le champ suit
+- Champ plus visible : le champ suffit, il faut juste le rendre évident
+- Les deux
+
+### 3. Point 3 : l'état est déjà enregistré dans l'URL. Quel type de sauvegarde veux-tu en plus ?
+- Fichier .json (recommandé) : enregistrer puis rouvrir un fichier
+- Sessions nommées : liste de sessions dans le navigateur
+- Reprise automatique : à l'ouverture, on retrouve la dernière session
+- **sélectionné → Fichier + reprise auto**
+
+### 4. Point 4 : où se fait la sélection des deux courbes avec CTRL ?
+- **sélectionné → Dans le graphe (recommandé)** : CTRL + clic sur deux courbes, vivante ou figées
+- Dans la liste Courbes
+- Les deux
+
+### 5. Point 5 : dans quel cas les zéros manquent-ils ?
+- Racines doubles (recommandé) : x**2 touche 0 sans changer de signe
+- Au survol / épinglé : on lit un point échantillonné (y = 0,003…) au lieu du zéro
+- **sélectionné → Les deux**
+
+### 6. Point 6 : comment signaler discrètement que les points sont approchés ?
+- **sélectionné → « ≈ » + infobulle (recommandé)** : « ≈ (1,414 ; 0) » et « valeur approchée » au survol
+- Marqueur creux : avec une note dans la légende
+- « ≈ » + marqueur creux
+
+### 7. Point 4 : combien de temps les intersections obtenues avec CTRL restent-elles affichées ?
+- **sélectionné → Jusqu'à Échap (recommandé)** : recalculées au curseur ; Échap ou un clic ailleurs les efface
+- Épinglées : ajoutées aux points épinglés, fixes
+- Tant que CTRL est appuyé
+
+### 8. Point 1 : quand on change la variable (x → t), que devient l'équation déjà saisie ?
+- **sélectionné → Renommer dans l'équation (recommandé)** : a*x devient a*t ; refus si le nom est déjà pris
+- Laisser tel quel : x devient un paramètre
+
+### 9. Point 4 : sur Mac, CTRL + clic fait un clic droit. Quelle touche accepter ?
+- **sélectionné → CTRL ou ⌘ (recommandé)** : le menu contextuel est bloqué pour CTRL + clic
+- ⌘ sur Mac, CTRL ailleurs
+- CTRL seulement
+
+### 10. Point 1 : quels noms de variable autoriser ?
+- **sélectionné → Tout identifiant (recommandé)** : t, u, omega, x1… ; ni fonction, ni pi, ni e
+- Une seule lettre
+
+### 11. Comment veux-tu procéder ?
+- Spec puis plan (recommandé)
+- Implémenter directement
+- Une feature à la fois
+- **sélectionné → réponse libre** : « Je veux que tu me résumes la session q/a dans la spec docs/specs et que tu résumes la spec de manière concise également, ensuite tu fais un plan concis. »
+
+### 12. Où placer les tests de ces 6 points ?
+- **sélectionné → ui.test.mjs + core.test.mjs (recommandé)** : numérique dans le cœur, interaction avec Playwright
+- ui.test.mjs seulement
+
+### 13. Après la livraison : rouvrir une ancienne adresse (#s=…) ramène un vieil état au lieu de la dernière session. Que faire ?
+- **sélectionné → URL propre + « Copier le lien » (recommandé)** : le lien est lu à l'ouverture puis retiré ; le partage passe par le menu Session
+- Plus d'état dans l'URL : on supprime le partage par lien
+- Garder, mais la session gagne : un lien partagé ne marcherait que sur un navigateur sans session
 
 ## Écarts à l'implémentation
 Constatés lors de l'implémentation (2026-12-21).
@@ -233,7 +260,8 @@ Constatés lors de l'implémentation (2026-12-21).
 - **theta ↔ θ** : passer de `θ` à `theta`, ou l'inverse, ne change que le nom affiché. L'équation n'est pas réécrite, puisque les deux noms sont des alias.
 
 ### 3. Sessions
-- **Ouverture d'un fichier** : l'état est écrit dans le hash et dans localStorage, puis la page est rechargée. C'est le chemin « lien partagé » déjà testé, ce qui évite d'écrire une remise à zéro de l'état à part.
+- **Ouverture d'un fichier** : l'état est écrit dans localStorage, puis la page est rechargée. Si localStorage n'est pas disponible, l'état passe par le hash. Cela évite d'écrire une remise à zéro de l'état à part.
+- **Adresse propre (décidé après la livraison, question 13)** : l'état n'est plus écrit en continu dans l'URL. Un lien `#s=…` est appliqué à l'ouverture, puis retiré de l'adresse. Pour partager, l'entrée « Copier le lien de partage » (`#session-link`) du menu Session copie le lien complet dans le presse-papiers, avec repli sur `prompt()`. Avec l'état écrit en continu, rouvrir une ancienne adresse (historique, favori, onglet restauré) ramenait un vieil état au lieu de la dernière session.
 - **Fichier invalide** : le message passe par `alert()`. L'app n'a pas de zone de notification globale.
 - **Noms d'éléments** : `#session-toggle`, `#session-menu`, `#session-save`, `#session-open` et `#session-file`. Le complément du plan est appliqué. Il n'y a pas de confirmation avant de remplacer l'état.
 
