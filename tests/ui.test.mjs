@@ -466,3 +466,47 @@ describe('URL et aide-mémoire', () => {
     assert.equal(await page.inputValue('#value-b'), '1');
   });
 });
+
+describe('plein écran', () => {
+  test('le graphe couvre la page, le curseur du bas pilote la courbe, Échap ou F en sort', async () => {
+    const page = await openPage();
+    await page.click('#preview button.param[data-param="b"]');
+    await page.click('#fs-toggle');
+    await page.waitForFunction(() => document.body.classList.contains('fs'));
+    const box = await page.evaluate(() => {
+      const r = document.querySelector('.plot-wrap').getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height), vw: innerWidth, vh: innerHeight };
+    });
+    assert.equal(box.w, box.vw);
+    assert.equal(box.h, box.vh);
+    assert.equal(await page.isVisible('#fs-bar'), true);
+    assert.equal(await page.textContent('#fs-label'), 'b');
+    await page.evaluate(() => {
+      const r = document.getElementById('fs-range');
+      r.value = '3';
+      r.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await settle(page);
+    assert.equal(await page.inputValue('#value-b'), '3');
+    assert.equal(await page.textContent('#fs-value'), '3');
+    await page.click('#fs-freeze');
+    assert.deepEqual(await metas(page), ['live', 'snap']);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.body.classList.contains('fs'));
+    await page.keyboard.press('f');
+    await page.waitForFunction(() => document.body.classList.contains('fs'));
+    await page.keyboard.press('f');
+    await page.waitForFunction(() => !document.body.classList.contains('fs'));
+    await page.focus('#expr');
+    await page.keyboard.press('f');
+    assert.equal(await page.evaluate(() => document.body.classList.contains('fs')), false, 'F dans un champ : pas de bascule');
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('sans paramètre étudié, pas de barre de curseur', async () => {
+    const page = await openPage();
+    await page.click('#fs-toggle');
+    await page.waitForFunction(() => document.body.classList.contains('fs'));
+    assert.equal(await page.isVisible('#fs-bar'), false);
+  });
+});

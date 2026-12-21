@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Plot Twist</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232563eb'/%3E%3Cstop offset='.55' stop-color='%237c3aed'/%3E%3Cstop offset='1' stop-color='%23db2777'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='1' y='1' width='38' height='38' rx='11' fill='url(%23g)'/%3E%3Cpath d='M6 20 C 10 6, 14 6, 18 20 S 26 34, 34 12' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='26.2' cy='27.6' r='3.6' fill='%23fde047'/%3E%3C/svg%3E">
 <script>
@@ -119,7 +119,9 @@
   header { position: sticky; top: 0; z-index: 20; }
   .actions { display: flex; gap: 6px; align-items: center; }
   button.icon { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 32px; padding: 0 8px; font-weight: 700; }
-  button.icon svg { width: 17px; height: 17px; }
+  button.icon svg { flex: none; width: 17px; height: 17px; }
+  .actions button.icon { width: 34px; padding: 0; font-size: 16px; line-height: 1; }
+  #theme-toggle .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* lu, pas affiché */
   .menu { position: fixed; inset: auto; top: calc(var(--header-h, 58px) + 4px); right: 12px; margin: 0; padding: 4px; min-width: 170px;
     background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .35); }
   .menu-item { display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 8px 10px; border-radius: 5px; cursor: pointer; }
@@ -143,6 +145,23 @@
   body:not([data-mode="cart"]) #readout:empty::before { content: 'Survolez une courbe : ses valeurs s\2019 affichent dans l\2019 infobulle. Glisser pour tourner, molette pour zoomer.'; }
   #plot-error { color: var(--error); padding: 20px; }
 
+  /* ---------- Plein écran : le graphe couvre la page (API Fullscreen en plus quand elle existe) ---------- */
+  button.fs-btn { position: absolute; top: 6px; left: 6px; z-index: 5; width: 32px; min-width: 0; padding: 0; background: var(--panel); opacity: .85; }
+  .fs-btn:hover { opacity: 1; }
+  .fs-btn .ico-exit, body.fs .fs-btn .ico-enter { display: none; }
+  body.fs .fs-btn .ico-exit { display: block; }
+  body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); } /* encoche (viewport-fit=cover) */
+  body.fs { overflow: hidden; }
+  body.fs .plot-wrap { position: fixed; inset: 0; z-index: 100; width: auto; height: 100vh; height: 100dvh; min-height: 0; margin: 0;
+    border: 0; border-radius: 0; box-shadow: none;
+    padding: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left)); }
+  body.fs .plot-hint { display: none; }
+  #fs-bar { display: none; }
+  body.fs #fs-bar:not([hidden]) { display: flex; align-items: center; gap: 10px; padding: 8px 8px 4px; border-top: 1px solid var(--border); }
+  #fs-bar label { font: italic 17px Georgia, serif; }
+  #fs-bar input[type=range] { flex: 1; min-width: 0; }
+  #fs-value { min-width: 4.5em; font: 14px ui-monospace, Menlo, monospace; text-align: right; }
+
   /* ---------- Mobile : graphe collant en haut, réglages en dessous ---------- */
   @media (max-width: 860px) {
     header { padding: 8px 12px; gap: 8px; }
@@ -151,7 +170,6 @@
     .tagline { display: none; }
     .tabs { flex: 1 1 auto; min-width: 0; }
     .tab { flex: 1; padding: 6px 6px; }
-    #theme-toggle .lbl { display: none; }
     main { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px; }
     .controls { overflow: visible; }
     .plot-wrap { order: -1; position: sticky; top: var(--header-h, 0px); z-index: 10; height: 48vh; height: 48svh; min-height: 260px; padding: 4px; box-shadow: 0 8px 16px -10px rgba(0, 0, 0, .45); }
@@ -170,7 +188,7 @@
     .brand > div { display: none; }
     .tab .sym { display: none; }
     .actions { gap: 4px; }
-    button.icon { min-width: 32px; padding: 0 6px; }
+    .actions button.icon { width: 32px; }
   }
   @media (max-width: 480px) {
     .grid4 { grid-template-columns: repeat(2, 1fr); }
@@ -185,7 +203,7 @@
     header .brand { display: none; }
     .tabs { flex: 1 1 auto; min-width: 0; }
     .tab { flex: 1; padding: 6px 4px; }
-    .tab .sym, #theme-toggle .lbl { display: none; }
+    .tab .sym { display: none; }
     .controls { grid-column: 2; grid-row: 2; padding: 8px; gap: 8px; }
     #params .study { scroll-margin: calc(var(--header-h, 0px) + 8px) 0 8px; }
     .menu { top: calc(var(--header-h, 44px) + 4px); }
@@ -222,7 +240,7 @@
   <div class="actions">
     <button class="btn icon" id="export-toggle" type="button" popovertarget="export-menu" aria-label="Exporter" title="Exporter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
     <button class="btn icon" id="help-open" type="button" aria-haspopup="dialog" aria-label="Aide-mémoire" title="Aide-mémoire">?</button>
-    <button class="btn" id="theme-toggle" type="button" aria-label="Basculer le thème clair / sombre"></button>
+    <button class="btn icon" id="theme-toggle" type="button"></button>
   </div>
 </header>
 <div id="export-menu" class="menu" popover role="menu" aria-label="Exporter">
@@ -308,8 +326,18 @@
   </div>
 
   <div class="panel plot-wrap">
+    <button class="btn icon fs-btn" id="fs-toggle" type="button" aria-pressed="false" aria-label="Plein écran" title="Plein écran (F)">
+      <svg class="ico-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+      <svg class="ico-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
+    </button>
     <div id="plot"></div>
     <div id="readout" aria-live="off"></div>
+    <div id="fs-bar" hidden>
+      <label for="fs-range" id="fs-label"></label>
+      <input type="range" id="fs-range">
+      <span id="fs-value"></span>
+      <button class="btn" id="fs-freeze" type="button">Figer</button>
+    </div>
     <div class="hint plot-hint" data-modes="cart">Clic : droite verticale → horizontale · double-clic : figer la droite · clic sur une courbe : épingler le point · Échap : annuler la droite</div>
   </div>
 </main>
@@ -1066,8 +1094,9 @@
   const currentTheme = () => document.documentElement.dataset.theme || (darkQuery.matches ? 'dark' : 'light');
   function renderThemeButton() {
     const dark = currentTheme() === 'dark';
-    $('theme-toggle').innerHTML = dark ? '☀︎<span class="lbl"> Mode clair</span>' : '☾<span class="lbl"> Mode sombre</span>';
+    $('theme-toggle').innerHTML = `<span aria-hidden="true">${dark ? '☀︎' : '☾'}</span><span class="lbl">${dark ? 'Mode clair' : 'Mode sombre'}</span>`;
     $('theme-toggle').setAttribute('aria-pressed', String(dark));
+    $('theme-toggle').title = dark ? 'Mode clair' : 'Mode sombre';
   }
   // ---------- Sections repliables ----------
   // Sur mobile, seules les sections utiles au premier geste sont ouvertes ; rien n'est mémorisé.
@@ -1461,7 +1490,58 @@
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && guide) { guide = null; refreshOverlays(); }
+      else if (e.key === 'Escape' && isFullscreen()) setFullscreen(false);
     });
+  }
+
+  // ---------- Plein écran ----------
+  // Le CSS (body.fs) fait le travail partout ; l'API Fullscreen, quand elle existe, masque en plus l'interface
+  // du navigateur (absente sur iPhone). La barre du bas reprend le curseur du paramètre étudié.
+  const isFullscreen = () => document.body.classList.contains('fs');
+  function resizePlot() { if (window.Plotly) requestAnimationFrame(() => Plotly.Plots.resize($('plot'))); }
+  function syncFsBar() {
+    const p = state.studied;
+    const main = p && $('slider-' + p);
+    $('fs-bar').hidden = !main;
+    if (!main) return;
+    const r = $('fs-range');
+    $('fs-label').textContent = p;
+    r.min = main.min; r.max = main.max; r.step = main.step; r.value = main.value;
+    r.setAttribute('aria-label', 'Valeur de ' + p);
+    $('fs-value').textContent = fmt(state.values[p]);
+  }
+  function setFullscreen(on) {
+    if (on === isFullscreen()) return;
+    document.body.classList.toggle('fs', on);
+    const btn = $('fs-toggle');
+    btn.setAttribute('aria-pressed', String(on));
+    btn.setAttribute('aria-label', on ? 'Quitter le plein écran' : 'Plein écran');
+    btn.title = on ? 'Quitter le plein écran (F ou Échap)' : 'Plein écran (F)';
+    if (on) syncFsBar();
+    const de = document.documentElement;
+    if (on && !document.fullscreenElement && de.requestFullscreen) de.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    resizePlot();
+  }
+  function setupFullscreen() {
+    $('fs-toggle').addEventListener('click', () => setFullscreen(!isFullscreen()));
+    // Sortie par le navigateur (Échap natif, geste système) : on suit.
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setFullscreen(false); resizePlot(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() !== 'f' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+      e.preventDefault();
+      setFullscreen(!isFullscreen());
+    });
+    $('fs-range').addEventListener('input', () => {
+      const main = state.studied && $('slider-' + state.studied);
+      if (!main) return;
+      main.value = $('fs-range').value;
+      main.dispatchEvent(new Event('input', { bubbles: true }));
+      $('fs-value').textContent = fmt(state.values[state.studied]);
+    });
+    $('params').addEventListener('input', () => { if (isFullscreen()) syncFsBar(); });
+    $('fs-freeze').addEventListener('click', () => $('freeze').click());
   }
 
   // ---------- Échantillonnage ----------
@@ -1659,6 +1739,7 @@
       if (b) selectStudy(b.dataset.param);
     });
     setupSections();
+    setupFullscreen();
     // Hauteur de la barre du haut, pour placer le graphe collant juste en dessous.
     const header = document.querySelector('header');
     new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px')).observe(header);
