@@ -1,0 +1,61 @@
+# Plot Twist
+
+Traceur de courbes pour voir l'effet d'un paramètre sur une fonction. On tape
+`a*exp(-b*x)`, on clique sur `b`, on bouge le curseur, et la courbe change en
+direct. Pour comparer, on fige les états qui nous intéressent.
+
+Tout tient dans un seul fichier, `index.html`, qu'on ouvre directement depuis le
+disque. Il n'y a pas de build ni de serveur. L'interface est en français.
+
+## Utilisation
+
+Ouvrir `index.html` dans un navigateur. Il faut une connexion Internet, parce
+que Plotly est chargé depuis le CDN jsDelivr.
+
+1. Taper une expression en syntaxe Python, par exemple `a*exp(-b*x) + c*x**2`.
+2. Cliquer sur un paramètre dans l'aperçu de l'équation pour lui donner un
+   curseur.
+3. Bouger le curseur : la **courbe vivante** suit.
+4. Cliquer sur **Figer** pour garder l'état actuel (8 courbes figées au maximum).
+
+## Fonctionnalités
+
+- **Syntaxe** : `+ - * / ** %` et parenthèses ; fonctions `exp`, `log`,
+  `log10`, `log2`, `sqrt`, `abs`, trigonométriques (directes, réciproques et
+  hyperboliques), `floor`, `ceil` ; constantes `pi` et `e`. Les préfixes `np.`
+  et `math.` sont acceptés. Tout identifiant autre que `x` est un paramètre.
+- **Vues** : cartésienne `y = f(x)`, polaire `r = f(θ)` et 3D `z = f(x, y)`, une
+  par onglet.
+- **Lecture** : valeurs au survol et écart entre la courbe vivante et les
+  courbes figées. On peut épingler des points et ajouter des droites guides
+  verticales ou horizontales.
+- **Points remarquables** : zéros, extrema et intersections, recalculés quand
+  le curseur bouge.
+- **Style** : couleur et type de trait pour chaque courbe, thème clair ou
+  sombre.
+- **Export** : PNG, et CSV au format français (`;` et virgule décimale) qui
+  s'ouvre directement dans Excel.
+- **Partage** : tout l'état est dans l'URL. Il suffit de copier le lien.
+- **Aide-mémoire** : les fonctions courantes, avec des exemples cliquables.
+
+## Développement
+
+```sh
+npm install
+npm test             # tests headless (Playwright + node --test)
+npm run test:headed  # navigateur visible + rapport dans test-results/report.html
+```
+
+Les tests chargent `index.html` en `file://`. Le CDN Plotly est intercepté et
+servi depuis `node_modules`. Le cœur logique (parseur, échantillonnage, points
+remarquables, CSV, état) ne dépend ni du DOM ni de Plotly, et il est exposé sur
+`window.Courbes`.
+
+## Arborescence
+
+```
+index.html     l'application (HTML, CSS et JS inline)
+tests/         tests du cœur, de l'UI et smoke test
+docs/specs/    spécification fonctionnelle
+docs/plans/    plan d'implémentation
+```
