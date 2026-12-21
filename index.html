@@ -146,10 +146,10 @@
   #plot-error { color: var(--error); padding: 20px; }
 
   /* ---------- Plein écran : le graphe couvre la page (API Fullscreen en plus quand elle existe) ---------- */
-  button.fs-btn { position: absolute; top: 6px; left: 6px; z-index: 5; width: 32px; min-width: 0; padding: 0; background: var(--panel); opacity: .85; }
-  .fs-btn:hover { opacity: 1; }
-  .fs-btn .ico-exit, body.fs .fs-btn .ico-enter { display: none; }
-  body.fs .fs-btn .ico-exit { display: block; }
+  button.fs-exit { display: none; position: absolute; top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); z-index: 5;
+    width: 36px; height: 36px; padding: 0; font-size: 17px; border-radius: 50%; background: var(--panel); }
+  body.fs button.fs-exit { display: inline-flex; }
+  body.fs #plot .modebar { right: 46px; } /* la barre Plotly se range à gauche du ✕ */
   body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); } /* encoche (viewport-fit=cover) */
   body.fs { overflow: hidden; }
   body.fs .plot-wrap { position: fixed; inset: 0; z-index: 100; width: auto; height: 100vh; height: 100dvh; min-height: 0; margin: 0;
@@ -192,6 +192,9 @@
   }
   @media (max-width: 480px) {
     .grid4 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 400px) {
+    header .brand { display: none; } /* place aux onglets et aux 4 icônes */
   }
   /* Téléphone en paysage : graphe à gauche sur toute la hauteur, barre et réglages à droite. */
   @media (orientation: landscape) and (max-height: 500px) {
@@ -238,6 +241,7 @@
     <button class="tab" role="tab" id="tab-surf" data-mode="surf" type="button">3D<span class="sym">z(x, y)</span></button>
   </nav>
   <div class="actions">
+    <button class="btn icon" id="fs-toggle" type="button" aria-label="Plein écran" title="Plein écran (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     <button class="btn icon" id="export-toggle" type="button" popovertarget="export-menu" aria-label="Exporter" title="Exporter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
     <button class="btn icon" id="help-open" type="button" aria-haspopup="dialog" aria-label="Aide-mémoire" title="Aide-mémoire">?</button>
     <button class="btn icon" id="theme-toggle" type="button"></button>
@@ -326,10 +330,7 @@
   </div>
 
   <div class="panel plot-wrap">
-    <button class="btn icon fs-btn" id="fs-toggle" type="button" aria-pressed="false" aria-label="Plein écran" title="Plein écran (F)">
-      <svg class="ico-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
-      <svg class="ico-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
-    </button>
+    <button class="btn icon fs-exit" id="fs-exit" type="button" aria-label="Quitter le plein écran" title="Quitter le plein écran (Échap)">✕</button>
     <div id="plot"></div>
     <div id="readout" aria-live="off"></div>
     <div id="fs-bar" hidden>
@@ -1513,18 +1514,16 @@
   function setFullscreen(on) {
     if (on === isFullscreen()) return;
     document.body.classList.toggle('fs', on);
-    const btn = $('fs-toggle');
-    btn.setAttribute('aria-pressed', String(on));
-    btn.setAttribute('aria-label', on ? 'Quitter le plein écran' : 'Plein écran');
-    btn.title = on ? 'Quitter le plein écran (F ou Échap)' : 'Plein écran (F)';
     if (on) syncFsBar();
+    $(on ? 'fs-exit' : 'fs-toggle').focus({ preventScroll: true });
     const de = document.documentElement;
     if (on && !document.fullscreenElement && de.requestFullscreen) de.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
     if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
     resizePlot();
   }
   function setupFullscreen() {
-    $('fs-toggle').addEventListener('click', () => setFullscreen(!isFullscreen()));
+    $('fs-toggle').addEventListener('click', () => setFullscreen(true));
+    $('fs-exit').addEventListener('click', () => setFullscreen(false));
     // Sortie par le navigateur (Échap natif, geste système) : on suit.
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setFullscreen(false); resizePlot(); });
     document.addEventListener('keydown', (e) => {

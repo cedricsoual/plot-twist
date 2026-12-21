@@ -40,9 +40,9 @@ une connexion Internet, parce que Plotly est chargé depuis le CDN jsDelivr.
 - **Partage** : tout l'état est dans l'URL. Il suffit de copier le lien.
 - **Aide-mémoire** (bouton `?`) : les fonctions courantes, avec des exemples
   cliquables.
-- **Plein écran** (bouton en haut à gauche du graphe, ou touche `F`) : le
+- **Plein écran** (icône de la barre du haut, ou touche `F`) : le
   graphe occupe tout l'écran, avec en bas le curseur du paramètre étudié et
-  « Figer ». Échap ou `F` pour en sortir.
+  « Figer ». On en sort par le ✕ en haut à droite, Échap ou `F`.
 - **Mobile** : en portrait, le graphe reste collé en haut pendant qu'on fait
   défiler les réglages. En paysage, le graphe et les réglages sont côte à côte.
   Les sections de réglages se replient, et seules Équation, Paramètres et

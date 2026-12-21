@@ -468,7 +468,7 @@ describe('URL et aide-mémoire', () => {
 });
 
 describe('plein écran', () => {
-  test('le graphe couvre la page, le curseur du bas pilote la courbe, Échap ou F en sort', async () => {
+  test('le graphe couvre la page, le curseur du bas pilote la courbe, ✕, Échap ou F en sort', async () => {
     const page = await openPage();
     await page.click('#preview button.param[data-param="b"]');
     await page.click('#fs-toggle');
@@ -491,6 +491,11 @@ describe('plein écran', () => {
     assert.equal(await page.textContent('#fs-value'), '3');
     await page.click('#fs-freeze');
     assert.deepEqual(await metas(page), ['live', 'snap']);
+    await page.click('#fs-exit');
+    await page.waitForFunction(() => !document.body.classList.contains('fs'));
+    assert.equal(await page.isVisible('#fs-exit'), false);
+    await page.click('#fs-toggle');
+    await page.waitForFunction(() => document.body.classList.contains('fs'));
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.body.classList.contains('fs'));
     await page.keyboard.press('f');
