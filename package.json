@@ -1,0 +1,13 @@
+{
+  "name": "courbes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "test:headed": "mkdir -p test-results && HEADED=1 node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/junit.xml tests/; s=$?; HEADED=1 node tests/report.mjs; exit $s"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0",
+    "plotly.js-dist-min": "3.0.1"
+  }
+}
