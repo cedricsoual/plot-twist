@@ -183,19 +183,44 @@ valeur approchée d'une valeur exacte.
   droite. En cas d'ambiguïté, la droite figée gagne.
 
 ## Session questions / réponses
-| Sujet | Décision |
-|---|---|
-| Portée de la variable | Par onglet : 1 nom en Cartésien et en Polaire, 2 en 3D. |
-| Changement de variable | Renommage automatique dans l'équation. Refus si le nom est pris. |
-| Noms autorisés | Tout identifiant, pas seulement une lettre. |
-| Édition des droites | Glisser dans le graphe. Le champ texte existait déjà. |
-| Sauvegarde | Fichier `.json` et reprise automatique de la dernière session. |
-| Sélection des 2 courbes | CTRL/⌘ + clic dans le graphe. |
-| Touche sur Mac | CTRL ou ⌘, avec le menu contextuel bloqué. |
-| Durée des intersections CTRL | Jusqu'à Échap ou un clic ailleurs ; recalculées au curseur. |
-| Zéros manqués | Racines doubles et aimantation au survol et à l'épinglage. |
-| Indication approché | « ≈ » et une infobulle. |
-| Tests | `core.test.mjs` pour le numérique, `ui.test.mjs` pour l'interaction. |
+Les questions posées pendant la conception, dans l'ordre, avec les options proposées et la réponse choisie. L'option recommandée est marquée (R).
+
+1. **Point 1 (choix de la variable) : quelle portée selon l'onglet ? Aujourd'hui, Cartésien utilise x, Polaire utilise theta/θ et 3D utilise x et y.**
+   Options : Par onglet (R) · Cartésien seulement · Une lettre commune
+   → **Par onglet** : 1 lettre en Cartésien et en Polaire, 2 en 3D. Les axes, les droites et le CSV suivent.
+2. **Point 2 : chaque droite figée a déjà un champ texte modifiable dans le panneau Droites (« x = 3,2 »). Que veux-tu de plus ?**
+   Options : Glisser dans le graphe (R) · Champ plus visible · Les deux
+   → **Glisser dans le graphe**
+3. **Point 3 : l'état complet est déjà enregistré dans l'URL. Quel type de sauvegarde veux-tu en plus ?**
+   Options : Fichier .json (R) · Sessions nommées · Reprise automatique · Fichier + reprise auto
+   → **Fichier + reprise auto**
+4. **Point 4 : où se fait la sélection des deux courbes avec CTRL ?**
+   Options : Dans le graphe (R) · Dans la liste Courbes · Les deux
+   → **Dans le graphe** : N'importe quelle paire parmi la vivante et les figées.
+5. **Point 5 : dans quel cas les zéros manquent-ils ? La case « Zéros » affine déjà par dichotomie quand la courbe change de signe.**
+   Options : Racines doubles (R) · Au survol / épinglé · Les deux
+   → **Les deux** : les racines doubles sont détectées, et le survol et l'épinglage s'aimantent sur les zéros.
+6. **Point 6 : comment signaler discrètement que les points sont approchés ?**
+   Options : « ≈ » + infobulle (R) · Marqueur creux · « ≈ » + marqueur creux
+   → **« ≈ » + infobulle**
+7. **Point 4 : combien de temps les intersections obtenues avec CTRL restent-elles affichées ?**
+   Options : Jusqu'à Échap (R) · Épinglées · Tant que CTRL est appuyé
+   → **Jusqu'à Échap** : elles sont recalculées quand le curseur bouge. Un clic ailleurs les efface aussi, et une nouvelle sélection les remplace.
+8. **Point 1 : quand on change la variable (x → t par exemple), que devient l'équation déjà saisie ?**
+   Options : Renommer dans l'équation (R) · Laisser tel quel
+   → **Renommer dans l'équation** : le changement est refusé si le nom est déjà un paramètre, une fonction ou une constante.
+9. **Point 4 : sur Mac, CTRL + clic fait un clic droit (menu contextuel). Quelle touche faut-il accepter ?**
+   Options : CTRL ou ⌘ (R) · ⌘ sur Mac, CTRL ailleurs · CTRL seulement
+   → **CTRL ou ⌘** : pour CTRL + clic, on bloque le menu contextuel du graphe.
+10. **Point 1 : quels noms de variable autoriser ?**
+    Options : Tout identifiant (R) · Une seule lettre
+    → **Tout identifiant** (t, u, omega, x1…)
+11. **Comment veux-tu procéder ?**
+    Options : Spec puis plan (R) · Implémenter directement · Une feature à la fois
+    → *Réponse libre* : « Je veux que tu me résumes la session q/a dans la spec docs/specs et que tu résumes la spec de manière concise également, ensuite tu fais un plan concis. »
+12. **Où placer les tests de ces 6 points ?**
+    Options : ui.test.mjs + core.test.mjs (R) · ui.test.mjs seulement
+    → **ui.test.mjs + core.test.mjs** : la numérique est testée dans le cœur, l'interaction avec Playwright.
 
 ## Écarts à l'implémentation
 Constatés lors de l'implémentation (2026-12-21).
